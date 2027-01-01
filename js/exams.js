@@ -1,6 +1,6 @@
 const EXAMS = [
 {
-"id": "checkpoint-1",
+"id": "checkpoint-1b",
 "title": "Checkpoint 1: Basics, architecture and first threats",
 "minutes": 20,
 "questions": [
@@ -227,7 +227,7 @@ const EXAMS = [
 ]
 },
 {
-"id": "checkpoint-2",
+"id": "checkpoint-2b",
 "title": "Checkpoint 2: Threats and operations",
 "minutes": 20,
 "questions": [
