@@ -97,7 +97,7 @@ const fe = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';').
 const fplain = s => String(s).replace(/\*\*/g, '');
 // Tones: g good, r bad, b info, y highlight, n neutral.
 const fig = (cap, inner) => `<figure class="fig">${inner}${cap ? `<figcaption>${fe(cap)}</figcaption>` : ''}</figure>`;
-const fsvg = (h, cap, inner) => fig(cap, `<svg class="dg" viewBox="0 0 340 ${h}" role="img" aria-label="${fe(fplain(cap))}">${inner}</svg>`);
+const fsvg = (h, cap, inner, top = 0) => fig(cap, `<svg class="dg" viewBox="0 ${top} 340 ${h - top}" role="img" aria-label="${fe(fplain(cap))}">${inner}</svg>`);
 const wrap = (s, n) => { const o = ['']; for (const w of String(s).split(' ')) { const l = o[o.length - 1]; if (l && (l + ' ' + w).length > n) o.push(w); else o[o.length - 1] = l ? l + ' ' + w : w; } return o; };
 const txt = (x, y, lines, cls = '', anchor = 'middle') => `<text x="${x}" y="${y}" class="${cls}" text-anchor="${anchor}">${lines.map((l, i) => `<tspan x="${x}" dy="${i ? 15 : 0}">${fe(l)}</tspan>`).join('')}</text>`;
 function arrow(x1, y1, x2, y2, tone = 'n', o = '') {
@@ -136,9 +136,10 @@ const F = {
     const clip = (id, tx, ty) => { const [x, y] = N[id], b = B(id), dx = tx - x, dy = ty - y; const t = Math.min(dx > 0 ? (b[2] - x) / dx : dx < 0 ? (b[0] - x) / dx : 9, dy > 0 ? (b[3] - y) / dy : dy < 0 ? (b[1] - y) / dy : 9); return [x + dx * t, y + dy * t]; };
     Z = Z.map(z => { z = [...z]; for (const id in N) { const [x, y] = N[id]; if (x > z[0] && x < z[0] + z[2] && y > z[1] && y < z[1] + z[3]) z[3] = Math.max(z[3], B(id)[3] + 5 - z[1]); } return z; });
     const h = Math.max(...Object.keys(N).map(id => B(id)[3]), ...Z.map(z => z[1] + z[3])) + 3;
+    const top = Math.max(0, Math.min(...Object.values(N).map(v => v[1] - 41), ...Z.map(z => z[1] - 2)));
     return fsvg(h, cap, Z.map(([x, y, w, hh, l, k]) => `<rect class="zn ${k || 'n'}" x="${x}" y="${y}" width="${w}" height="${hh}" rx="14"/>` + txt(x + 10, y + 17, [l], 'zl ' + (k || 'n'), 'start')).join('') +
       L.map(([a, b, l, k, o]) => { const p = clip(a, N[b][0], N[b][1]), q = clip(b, N[a][0], N[a][1]), dx = Math.abs(p[0] - q[0]), dy = Math.abs(p[1] - q[1]), mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, x = (o || '').includes('x'); const T = l ? wrap(l, dy < 12 ? Math.max(8, Math.floor(dx / 6.300)) : 18) : []; return arrow(...p, ...q, k, o) + (l ? dy < 12 ? txt(mx, my - (x ? 14 : 8) - (T.length - 1) * 15, T, 'halo') : dx < 12 ? txt(mx + (x ? 14 : 9), my + 4 - (T.length - 1) * 7, T, 'halo', 'start') : txt(mx, my + 4 - (T.length - 1) * 7, T, 'halo') : ''); }).join('') +
-      Object.keys(N).map(id => { const [x, y, i, , k] = N[id]; return node(x, y, i, k) + (N[id][3] ? txt(x, y + 38, W(id), 'b halo') : ''); }).join(''));
+      Object.keys(N).map(id => { const [x, y, i, , k] = N[id]; return node(x, y, i, k) + (N[id][3] ? txt(x, y + 38, W(id), 'b halo') : ''); }).join(''), top);
   },
   // line: a timeline. marks [x 0-100, icon, label, tone], spans [from, to, label, tone]
   line(cap, M, S) {

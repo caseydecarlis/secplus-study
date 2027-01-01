@@ -38,7 +38,7 @@ function prose(src, figs = {}) {
     if (!s) { set(''); if (h) open(); }
     else if (s.startsWith('## ')) { set(''); open(); h += `<h2>${inl(s.slice(3))}</h2>${figs[s.slice(3)] || ''}`; }
     else if (s.startsWith('! ')) { set(''); h += `<div class="tip"><strong>On the exam</strong>${inl(s.slice(2))}</div>`; }
-    else if ((m = s.match(/^- \*\*(.+?)\*\*( \([^)]+\))?(: )?(.*)$/)) && TERMIC[plain(m[1])]) { if (m[3]) item(m[1] + (m[2] || ''), inl(m[4][0].toUpperCase() + m[4].slice(1))); else { const i = TERMIC[plain(m[1])]; set('dl'); h += `<div><span class="fi y">${ico(i)}</span><span><dd>${inl(s.slice(2))}</dd></span></div>`; } }
+    else if ((m = s.match(/^- \*\*(.+?)\*\*( \([^)]+\))?(: )?(.*)$/)) && TERMIC[plain(m[1])]) { if (m[3]) item(m[1] + (m[2] || ''), inl(m[4].replace(/^(\**)([a-z])/, (x, y, z) => y + z.toUpperCase()))); else { const i = TERMIC[plain(m[1])]; set('dl'); h += `<div><span class="fi y">${ico(i)}</span><span><dd>${inl(s.slice(2))}</dd></span></div>`; } }
     else if (s.startsWith('- ')) { set('ul'); h += `<li>${inl(s.slice(2))}</li>`; }
     else if (m = s.match(/^([^|]{1,60}) \| (.+)$/)) item(m[1], inl(m[2]));
     else if (m = s.match(/^\d\. (.+)$/)) { set('ol'); h += `<li>${inl(m[1])}</li>`; }
