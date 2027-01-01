@@ -1,9 +1,86 @@
 const EXAMS = [
 {
 "id": "checkpoint-1",
-"title": "Checkpoint 1: Architecture and threats",
+"title": "Checkpoint 1: Basics, architecture and first threats",
 "minutes": 20,
 "questions": [
+{
+"o": "1.1",
+"q": "A warning sign says the area is under video surveillance. Which control type is the sign?",
+"a": [
+"Deterrent",
+"Corrective",
+"Detective",
+"Compensating"
+],
+"why": "The sign discourages people from trying. The cameras themselves would be detective."
+},
+{
+"o": "1.1",
+"q": "A hospital cannot patch an old imaging device, so it isolates the device on its own network. Which control type is this?",
+"a": [
+"Compensating",
+"Directive",
+"Detective",
+"Deterrent"
+],
+"why": "A compensating control stands in when the preferred control is not possible. A directive control tells people what to do."
+},
+{
+"o": "1.1",
+"q": "Which goal is met when a sender cannot later deny having sent a message?",
+"a": [
+"Non-repudiation",
+"Confidentiality",
+"Availability",
+"Authorization"
+],
+"why": "Non-repudiation ties an action to a person, often through a digital signature."
+},
+{
+"o": "1.2",
+"q": "Which part of a change request explains how to return to the earlier state if the change fails?",
+"a": [
+"Backout plan",
+"Impact analysis",
+"Maintenance window",
+"Ownership record"
+],
+"why": "The backout plan restores the earlier state. The impact analysis looks at what the change could affect."
+},
+{
+"o": "1.3",
+"q": "Ana wants to send Ben a message that only Ben can read. Which key should encrypt it?",
+"a": [
+"Ben's public key",
+"Ben's private key",
+"Ana's public key",
+"Ana's private key"
+],
+"why": "Only Ben's private key can decrypt what his public key encrypted. Ana's private key is for signing."
+},
+{
+"o": "1.3",
+"q": "Why is a random salt added to each password before hashing?",
+"a": [
+"So equal passwords get different hashes",
+"So the hashes can be decrypted later",
+"So passwords can be made shorter",
+"So the hash can be sent without TLS"
+],
+"why": "Unique salts defeat precomputed tables and hide repeated passwords. Hashes cannot be decrypted."
+},
+{
+"o": "1.3",
+"q": "A browser needs to check in real time whether one certificate was revoked. Which protocol does this?",
+"a": [
+"OCSP",
+"CSR",
+"SCAP",
+"LDAP"
+],
+"why": "OCSP checks a single certificate's status. A CSR is a request for a new certificate."
+},
 {
 "o": "3.1",
 "q": "A team wants to run code in response to events without managing any servers or operating systems. Which model fits?",
@@ -146,7 +223,14 @@ const EXAMS = [
 "Image-based"
 ],
 "why": "The attack travels through a trusted supplier. None of the other vectors depends on a vendor relationship."
+}
+]
 },
+{
+"id": "checkpoint-2",
+"title": "Checkpoint 2: Threats and operations",
+"minutes": 20,
+"questions": [
 {
 "o": "2.4",
 "q": "A program checks a file's permissions, but the file is swapped before the program opens it. What is this flaw?",
@@ -168,6 +252,17 @@ const EXAMS = [
 "Data masking"
 ],
 "why": "Shadow IT is technology used without the organization's approval. A rogue device is unauthorized hardware on the network."
+},
+{
+"o": "2.4",
+"q": "IT finds a wireless router under a desk that nobody approved. What is it?",
+"a": [
+"Rogue device",
+"Honeypot",
+"Jump server",
+"Evil twin"
+],
+"why": "A rogue device is hardware connected without approval. An evil twin is a fake access point that copies a real network's name."
 },
 {
 "o": "2.5",
@@ -223,14 +318,7 @@ const EXAMS = [
 "Explainability"
 ],
 "why": "A hallucination is false output presented as fact, with no attacker needed. Jailbreaking is bypassing a model's safety limits."
-}
-]
 },
-{
-"id": "checkpoint-2",
-"title": "Checkpoint 2: Operations and general concepts",
-"minutes": 20,
-"questions": [
 {
 "o": "4.1",
 "q": "Which record tells receiving mail servers to quarantine or reject messages that fail authentication?",
@@ -362,94 +450,6 @@ const EXAMS = [
 "Last month's backups"
 ],
 "why": "Memory is the most volatile and is lost at power-off. Disks and backups last much longer."
-},
-{
-"o": "1.1",
-"q": "A warning sign says the area is under video surveillance. Which control type is the sign?",
-"a": [
-"Deterrent",
-"Corrective",
-"Detective",
-"Compensating"
-],
-"why": "The sign discourages people from trying. The cameras themselves would be detective."
-},
-{
-"o": "1.1",
-"q": "A hospital cannot patch an old imaging device, so it isolates the device on its own network. Which control type is this?",
-"a": [
-"Compensating",
-"Directive",
-"Detective",
-"Deterrent"
-],
-"why": "A compensating control stands in when the preferred control is not possible. A directive control tells people what to do."
-},
-{
-"o": "1.1",
-"q": "Which goal is met when a sender cannot later deny having sent a message?",
-"a": [
-"Non-repudiation",
-"Confidentiality",
-"Availability",
-"Authorization"
-],
-"why": "Non-repudiation ties an action to a person, often through a digital signature."
-},
-{
-"o": "1.2",
-"q": "Which part of a change request explains how to return to the earlier state if the change fails?",
-"a": [
-"Backout plan",
-"Impact analysis",
-"Maintenance window",
-"Ownership record"
-],
-"why": "The backout plan restores the earlier state. The impact analysis looks at what the change could affect."
-},
-{
-"o": "1.2",
-"q": "What is the main purpose of a maintenance window?",
-"a": [
-"To limit disruption from changes",
-"To avoid testing changes first",
-"To remove the need for approval",
-"To hide changes from stakeholders"
-],
-"why": "Changes are scheduled when they disrupt the fewest people. Testing and approval are still needed."
-},
-{
-"o": "1.3",
-"q": "Ana wants to send Ben a message that only Ben can read. Which key should encrypt it?",
-"a": [
-"Ben's public key",
-"Ben's private key",
-"Ana's public key",
-"Ana's private key"
-],
-"why": "Only Ben's private key can decrypt what his public key encrypted. Ana's private key is for signing."
-},
-{
-"o": "1.3",
-"q": "Why is a random salt added to each password before hashing?",
-"a": [
-"So equal passwords get different hashes",
-"So the hashes can be decrypted later",
-"So passwords can be made shorter",
-"So the hash can be sent without TLS"
-],
-"why": "Unique salts defeat precomputed tables and hide repeated passwords. Hashes cannot be decrypted."
-},
-{
-"o": "1.3",
-"q": "A browser needs to check in real time whether one certificate was revoked. Which protocol does this?",
-"a": [
-"OCSP",
-"CSR",
-"SCAP",
-"LDAP"
-],
-"why": "OCSP checks a single certificate's status. A CSR is a request for a new certificate."
 }
 ]
 },

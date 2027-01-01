@@ -1,6 +1,7 @@
 // App screens, progress and quizzes.
 const DOMS = { 3: 'Security Architecture', 2: 'Threats, Vulnerabilities, Attacks', 4: 'Security Operations', 1: 'General Concepts', 5: 'Program Management' };
-const WEIGHT = { 1: 16, 2: 24, 3: 19, 4: 27, 5: 14 }, ORDER = [3, 2, 4, 1, 5], KEY = 'secplus-study-1', DAY = 864e5;
+const WEIGHT = { 1: 16, 2: 24, 3: 19, 4: 27, 5: 14 }, ORDER = [1, 3, 2, 4, 5], KEY = 'secplus-study-1', DAY = 864e5;
+LEVELS.sort((a, b) => ORDER.indexOf(a[1]) - ORDER.indexOf(b[1]));
 const $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const shuffle = a => { a = [...a]; for (let i = a.length; i > 1;) { const j = Math.floor(Math.random() * i--); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -14,6 +15,7 @@ const blank = () => ({ v: 1, done: {}, cards: {}, miss: {}, lv: {}, ex: [], hand
 let S = blank(), remote = null, timer = 0;
 const clean = o => o && typeof o === 'object' && o.v === 1 && ['done', 'cards', 'miss', 'lv', 'hands'].every(k => o[k] && typeof o[k] === 'object') && Array.isArray(o.ex) ? { ...blank(), ...o } : null;
 try { S = clean(JSON.parse(localStorage.getItem(KEY))) || S; } catch { }
+if (S.run && !EXAMS.some(e => e.id === S.run.id)) S.run = null;
 function save() {
   S.upd = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { toast('This phone is blocking saved progress'); }
@@ -64,7 +66,7 @@ ${row('about', I.info, 'About the exam', 'Time, questions, scoring and test day'
 ${row('settings', I.gear, 'Exam date and backup', S.exam ? 'Exam: ' + new Date(S.exam + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'long', day: 'numeric' }) : 'Set your exam date')}</div>`;
   },
   lessons() {
-    return head('Lessons', 'Weakest areas first. Each takes about 5 minutes.') + '<div class="pad">' + ORDER.map(k => `<h2>${DOMS[k]}</h2><p class="dim">${WEIGHT[k]}% of the exam</p>` + LESSONS.filter(l => l.d === k).map(l => row('lesson-' + l.id, S.done[l.id] ? I.ok : I.lessons, l.t, `Objective ${l.o}`, '', !!S.done[l.id])).join('')).join('') + '</div>';
+    return head('Lessons', 'Basics first. Each takes about 5 minutes.') + '<div class="pad">' + ORDER.map(k => `<h2>${DOMS[k]}</h2><p class="dim">${WEIGHT[k]}% of the exam</p>` + LESSONS.filter(l => l.d === k).map(l => row('lesson-' + l.id, S.done[l.id] ? I.ok : I.lessons, l.t, `Objective ${l.o}`, '', !!S.done[l.id])).join('')).join('') + '</div>';
   },
   lesson(id) {
     const l = byId[id]; if (!l) return V.lessons();
