@@ -27,7 +27,7 @@ function toast(m) { const t = $('#toast'); t.textContent = m; t.className = 'on'
 
 // ---------- small text format for lessons ----------
 const inl = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
-const plain = s => s.replace(/[*`]/g, '').trim().toLowerCase();
+const plain = s => s.replace(/[*`]|^\d\. /g, '').trim().toLowerCase();
 // Terms with an icon become picture rows; figures from FIGS[lesson] go right under their heading ('' is the intro).
 function prose(src, figs = {}) {
   let h = '', mode = '', intro = true; const set = m => { if (mode !== m) { h += { ul: '</ul>', ol: '</ol>', dl: '</dl>' }[mode] || ''; h += { ul: '<ul>', ol: '<ol>', dl: '<dl class="pic">' }[m] || ''; mode = m; } };

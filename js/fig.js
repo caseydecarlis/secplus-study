@@ -148,7 +148,7 @@ const F = {
   // ring: a cycle of up to 6 steps [icon, label, tone]
   ring(cap, a, mid) {
     const R = 106, c = [170, 142], P = a.map((_, i) => { const t = -Math.PI / 2 + i * 2 * Math.PI / a.length; return [c[0] + R * 1.150 * Math.cos(t), c[1] + R * Math.sin(t)]; });
-    return fsvg(310, cap, P.map((p, i) => { const q = P[(i + 1) % a.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]), u = [(q[0] - p[0]) / d, (q[1] - p[1]) / d], g1 = u[1] > .3 ? 46 : 34, g2 = u[1] < -.3 ? 46 : 32; return d > g1 + g2 + 12 ? arrow(p[0] + u[0] * g1, p[1] + u[1] * g1, q[0] - u[0] * g2, q[1] - u[1] * g2, 'n') : ''; }).join('') + a.map(([i, l, k], j) => node(P[j][0], P[j][1], i, k || 'y') + txt(P[j][0], P[j][1] + 38, wrap(l, 13), 'b halo')).join('') + (mid ? txt(c[0], c[1] - 2, wrap(mid, 14), 'b') : ''));
+    return fsvg(Math.max(...P.map((p, i) => p[1] + 25 + wrap(a[i][1], 13).length * 15)) + 6, cap, P.map((p, i) => { const q = P[(i + 1) % a.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]), u = [(q[0] - p[0]) / d, (q[1] - p[1]) / d], g1 = u[1] > .3 ? 46 : 34, g2 = u[1] < -.3 ? 46 : 32; return d > g1 + g2 + 12 ? arrow(p[0] + u[0] * g1, p[1] + u[1] * g1, q[0] - u[0] * g2, q[1] - u[1] * g2, 'n') : ''; }).join('') + a.map(([i, l, k], j) => node(P[j][0], P[j][1], i, k || 'y') + txt(P[j][0], P[j][1] + 38, wrap(l, 13), 'b halo')).join('') + (mid ? txt(c[0], c[1] - 2, wrap(mid, 14), 'b') : ''));
   },
 };
 const FIGS = {}, figs = (id, o) => { FIGS[id] = { ...FIGS[id], ...o }; };
