@@ -27,15 +27,20 @@ function toast(m) { const t = $('#toast'); t.textContent = m; t.className = 'on'
 
 // ---------- small text format for lessons ----------
 const inl = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
-function prose(src) {
-  let h = '', mode = ''; const set = m => { if (mode !== m) { h += { ul: '</ul>', ol: '</ol>', dl: '</dl>' }[mode] || ''; h += { ul: '<ul>', ol: '<ol>', dl: '<dl>' }[m] || ''; mode = m; } };
+const plain = s => s.replace(/[*`]/g, '').trim().toLowerCase();
+// Terms with an icon become picture rows; figures from FIGS[lesson] go right under their heading ('' is the intro).
+function prose(src, figs = {}) {
+  let h = '', mode = '', intro = true; const set = m => { if (mode !== m) { h += { ul: '</ul>', ol: '</ol>', dl: '</dl>' }[mode] || ''; h += { ul: '<ul>', ol: '<ol>', dl: '<dl class="pic">' }[m] || ''; mode = m; } };
+  const item = (t, d) => { const i = TERMIC[plain(t)] || TERMIC[plain(t.replace(/ \([^)]*\)$/, ''))]; set('dl'); h += `<div>${i ? `<span class="fi y">${ico(i)}</span>` : ''}<span><dt>${inl(t)}</dt><dd>${d}</dd></span></div>`; };
+  const open = () => { if (intro) { h += figs[''] || ''; intro = false; } };
   for (const raw of src.split('\n')) {
     const s = raw.trim(); let m;
-    if (!s) set('');
-    else if (s.startsWith('## ')) { set(''); h += `<h2>${inl(s.slice(3))}</h2>`; }
+    if (!s) { set(''); if (h) open(); }
+    else if (s.startsWith('## ')) { set(''); open(); h += `<h2>${inl(s.slice(3))}</h2>${figs[s.slice(3)] || ''}`; }
     else if (s.startsWith('! ')) { set(''); h += `<div class="tip"><strong>On the exam</strong>${inl(s.slice(2))}</div>`; }
+    else if ((m = s.match(/^- \*\*(.+?)\*\*( \([^)]+\))?(: )?(.*)$/)) && TERMIC[plain(m[1])]) { if (m[3]) item(m[1] + (m[2] || ''), inl(m[4][0].toUpperCase() + m[4].slice(1))); else { const i = TERMIC[plain(m[1])]; set('dl'); h += `<div><span class="fi y">${ico(i)}</span><span><dd>${inl(s.slice(2))}</dd></span></div>`; } }
     else if (s.startsWith('- ')) { set('ul'); h += `<li>${inl(s.slice(2))}</li>`; }
-    else if (m = s.match(/^([^|]{1,60}) \| (.+)$/)) { set('dl'); h += `<div><dt>${inl(m[1])}</dt><dd>${inl(m[2])}</dd></div>`; }
+    else if (m = s.match(/^([^|]{1,60}) \| (.+)$/)) item(m[1], inl(m[2]));
     else if (m = s.match(/^\d\. (.+)$/)) { set('ol'); h += `<li>${inl(m[1])}</li>`; }
     else { set(''); h += `<p>${inl(s)}</p>`; }
   }
@@ -151,7 +156,7 @@ ${row('settings', I.gear, 'Settings and backup', S.exam ? 'Exam: ' + new Date(S.
     const l = byId[id]; if (!l) return V.lessons();
     quiz = { kind: 'lesson', id, qs: l.q.slice(0, 3).map((q, i) => prep(BANK.find(b => b.id === id + '.' + i))) };
     const nx = ordered[ordered.indexOf(l) + 1];
-    return head(l.t, `Objective ${l.o} · ${DOMS[l.d]}`, 'lessons') + `<div class="pad"><div style="padding-top:16px">${prose(l.body)}</div>
+    return head(l.t, `Objective ${l.o} · ${DOMS[l.d]}`, 'lessons') + `<div class="pad"><div class="les">${prose(l.body, FIGS[id])}</div>
 <h2>Watch</h2><p class="dim">Free videos, if you want to hear it explained. They need internet.</p>${l.v.map(v => `<a class="row" href="${v[1]}" target="_blank" rel="noopener"><span class="ic">${I.play}</span><span><b>${esc(v[0])}</b><small>${v[2] === 'V7' ? 'Professor Messer · made for the older SY0-701 exam' : v[2] === 'V8' ? 'Professor Messer · SY0-801' : 'YouTube'}</small></span></a>`).join('')}
 <h2>Key terms</h2><dl>${l.terms.map(t => `<div><dt>${esc(t[0])}</dt><dd>${esc(t[1])}</dd></div>`).join('')}</dl>
 <h2>Check yourself</h2>${quiz.qs.map(qHtml).join('')}${l.q.length > 3 ? `<button class="btn alt" data-a="go" data-v="quiz-les-${id}">${l.q.length - 3} more questions on this lesson</button>` : ''}
