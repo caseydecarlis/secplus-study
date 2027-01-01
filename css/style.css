@@ -54,3 +54,4 @@ textarea{height:110px;font:13px ui-monospace,Menlo,monospace}label{font-weight:6
 @media(prefers-reduced-motion:reduce){.tile,#toast{transition:none}.tile.hint{animation:none;filter:brightness(1.5)}}
 @media(max-height:620px){.clue{min-height:60px;font-size:17px}.say{height:56px;font-size:14px}}
 #upd{position:fixed;inset:auto 12px calc(84px + var(--b));z-index:8;background:var(--k);color:#fff;border-radius:16px;padding:10px 10px 10px 16px;display:flex;gap:12px;align-items:center;font-size:15px;line-height:1.3}#upd[hidden]{display:none}#upd span{flex:1}#upd button{flex:none;border:0;border-radius:12px;background:var(--y);color:var(--k);font-weight:700;min-height:44px;padding:0 14px}.play #upd{bottom:calc(12px + var(--b))}
+.bar.g i{background:var(--ok)}.bar.r i{background:var(--bad)}.dom small{display:block;margin-top:4px}

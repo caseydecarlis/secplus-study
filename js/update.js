@@ -1,7 +1,7 @@
 // Installed app only: finds new versions, loads them, and never touches saved progress.
 const Updater = (() => {
   if (!('serviceWorker' in navigator)) return null;
-  const SAFE = ['', '#today', '#lessons', '#cards', '#game', '#practice', '#about'];
+  const SAFE = ['', '#today', '#lessons', '#cards', '#game', '#practice', '#about', '#weak', '#drill'];
   let reg = null, ready = false, had = !!navigator.serviceWorker.controller, last = 0;
   const reload = () => location.reload();
   const idle = () => SAFE.includes(location.hash) && !document.body.classList.contains('play');
