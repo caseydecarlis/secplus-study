@@ -40,7 +40,7 @@ function prose(src) {
 
 // ---------- pieces ----------
 const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const I = { today: svg('<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>'), lessons: svg('<path d="M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v14"/>'), cards: svg('<rect x="3" y="7" width="13" height="13" rx="3"/><path d="M8 4h9a3 3 0 0 1 3 3v9"/>'), game: svg('<circle cx="7" cy="7" r="3.5"/><path d="M17 3.5 20.5 7 17 10.5 13.5 7zM4 14h6v6H4z"/><path d="m17 13.5 3.5 6.5h-7z"/>'), practice: svg('<path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM8.500 14l2.500 2.500 4.500-5"/>'), ok: svg('<path d="m5 13 4 4L19 7"/>'), play: svg('<path d="M8 5v14l11-7z" fill="currentColor"/>'), gear: svg('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>') };
+const I = { today: svg('<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>'), lessons: svg('<path d="M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v14"/>'), cards: svg('<rect x="3" y="7" width="13" height="13" rx="3"/><path d="M8 4h9a3 3 0 0 1 3 3v9"/>'), game: svg('<circle cx="7" cy="7" r="3.5"/><path d="M17 3.5 20.5 7 17 10.5 13.5 7zM4 14h6v6H4z"/><path d="m17 13.5 3.5 6.5h-7z"/>'), practice: svg('<path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM8.500 14l2.500 2.500 4.500-5"/>'), ok: svg('<path d="m5 13 4 4L19 7"/>'), play: svg('<path d="M8 5v14l11-7z" fill="currentColor"/>'), info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.500v.1"/>'), gear: svg('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>') };
 const head = (t, sub = '', back = '') => `<header>${back ? `<button class="back" data-a="go" data-v="${back}">‹ Back</button>` : ''}<h1>${esc(t)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</header>`;
 const row = (href, ic, t, s, end = '', on = false) => `<a class="row" href="#${href}"><span class="ic${on ? ' on' : ''}">${ic}</span><span><b>${esc(t)}</b><small>${esc(s)}</small></span><span class="end">${end}</span></a>`;
 const ordered = ORDER.flatMap(d => LESSONS.filter(l => l.d === d));
@@ -60,6 +60,7 @@ ${row('deck-due', I.cards, 'Flash cards', d ? 'Ready to review' : 'Finish a less
 ${row('level-' + lv[0], I.game, 'Match game', 'Next: ' + lv[2], Object.values(S.lv).reduce((a, b) => a + b, 0) + ' ★', true)}
 ${row('quiz-mix', I.practice, 'Quick quiz', '10 mixed questions', '', true)}
 <h2>Your progress</h2>${ORDER.map(k => { const L = LESSONS.filter(l => l.d === k), x = L.filter(l => S.done[l.id]).length; return `<div class="dom"><div><span>${DOMS[k]}</span><span class="dim">${x}/${L.length}</span></div><div class="bar" role="img" aria-label="${x} of ${L.length} lessons"><i style="width:${x / L.length * 100}%"></i></div></div>`; }).join('')}
+${row('about', I.info, 'About the exam', 'Time, questions, scoring and test day')}
 ${row('settings', I.gear, 'Exam date and backup', S.exam ? 'Exam: ' + new Date(S.exam + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'long', day: 'numeric' }) : 'Set your exam date')}</div>`;
   },
   lessons() {
@@ -93,7 +94,7 @@ ${row('settings', I.gear, 'Exam date and backup', S.exam ? 'Exam: ' + new Date(S
   },
   practice() {
     const m = Object.keys(S.miss).length;
-    return head('Practice', 'Quizzes, timed exams and hands-on tasks') + `<div class="pad"><h2>Quick practice</h2>${row('quiz-mix', I.practice, 'Mixed quiz', '10 questions, weighted like the exam')}${row('quiz-miss', I.practice, 'Questions you missed', m ? 'Get one right to clear it' : 'None right now', m || '')}${ORDER.map(k => row('quiz-' + k, I.practice, DOMS[k], '10 questions')).join('')}
+    return head('Practice', 'Quizzes, timed exams and hands-on tasks') + `<div class="pad">${row('about', I.info, 'About the exam', 'Time, questions, scoring and test day')}<h2>Quick practice</h2>${row('quiz-mix', I.practice, 'Mixed quiz', '10 questions, weighted like the exam')}${row('quiz-miss', I.practice, 'Questions you missed', m ? 'Get one right to clear it' : 'None right now', m || '')}${ORDER.map(k => row('quiz-' + k, I.practice, DOMS[k], '10 questions')).join('')}
 <h2>Timed exams</h2><p class="dim">Save these for their dates in your plan. Seeing the questions early makes the score less useful.</p>${EXAMS.map(e => { const b = S.ex.filter(x => x.id === e.id).at(-1); return row('start-' + e.id, I.practice, e.title, `${e.questions.length} questions, ${e.minutes} minutes`, b ? b.pct + '%' : '', !!b); }).join('')}
 <h2>Hands-on tasks</h2><p class="dim">Practice for the exam’s performance-based questions.</p>${HANDS.map(h => row('hands-' + h.id, I.practice, h.title, `Objective ${h.o}`, S.hands[h.id] != null ? S.hands[h.id] + '%' : '', S.hands[h.id] === 100)).join('')}</div>`;
   },
@@ -121,6 +122,13 @@ ${row('settings', I.gear, 'Exam date and backup', S.exam ? 'Exam: ' + new Date(S
     quiz = { kind: 'hands', h, steps: h.steps && shuffle(h.steps.map((s, i) => i)) };
     if (h.steps) while (quiz.steps.every((s, i) => s === i)) quiz.steps = shuffle(quiz.steps);
     return head(h.title, `Objective ${h.o}`, 'practice') + `<div class="pad"><p style="padding-top:16px">${esc(h.task)}</p>${h.show ? `<pre>${h.show.map(esc).join('\n')}</pre>` : ''}<div id="hb">${h.steps ? stepsHtml() : h.items.map((it, i) => `<div style="margin:16px 0" id="hi${i}"><label for="hs${i}">${esc(it.p)}</label><select id="hs${i}"><option value="">Choose…</option>${shuffle([...new Set(it.options || h.options)]).map(o => `<option>${esc(o)}</option>`).join('')}</select><div class="why" hidden></div></div>`).join('')}</div><button class="btn" data-a="hcheck">Check</button><div id="hr" role="status"></div></div>`;
+  },
+  about() {
+    const link = (t, s, u) => `<a class="row" href="${u}" target="_blank" rel="noopener"><span class="ic">${I.practice}</span><span><b>${t}</b><small>${s}</small></span></a>`;
+    return head('About the exam', 'CompTIA Security+ V8, exam code SY0-801', 'today') + `<div class="pad"><div style="padding-top:16px">${prose(EXAM_INFO)}</div>
+<h2>What it covers</h2>${ORDER.map(k => `<div class="dom"><div><span>${DOMS[k]}</span><b>${WEIGHT[k]}%</b></div><div class="bar"><i style="width:${WEIGHT[k] / 27 * 100}%"></i></div></div>`).join('')}
+<h2>Try the formats</h2>${row('practice', I.practice, 'Timed exams and hands-on tasks', '90 questions in 90 minutes, like the real one')}
+<h2>Check before you book</h2><p class="dim">Details were checked on December 31, 2026. Rules can change, so look at the official pages. These need internet.</p>${link('Security+ V8 exam details', 'CompTIA', 'https://www.comptia.org/en-us/certifications/security/v8/')}${link('Retake policy', 'CompTIA', 'https://www.comptia.org/en-us/resources/test-policies/comptia-certification-retake-policy/')}${link('ID requirements', 'CompTIA help', 'https://help.comptia.org/hc/en-us/articles/11187173177748-What-Are-the-Identification-Requirements-for-Taking-an-Exam')}${link('Rules for testing at home', 'CompTIA', 'https://www.comptia.org/en-us/resources/test-policies/online-proctored-exam-guidelines/')}</div>`;
   },
   settings() {
     return head('Exam date and backup', '', 'today') + `<div class="pad"><h2>Exam date</h2><label for="xd">When is your exam?</label><input type="date" id="xd" value="${esc(S.exam)}">
@@ -190,7 +198,7 @@ app.addEventListener('change', e => { if (e.target.id === 'xd') { S.exam = /^\d{
 
 // ---------- navigation ----------
 const TABS = [['today', 'Today'], ['lessons', 'Lessons'], ['cards', 'Cards'], ['game', 'Game'], ['practice', 'Practice']];
-const PARENT = { lesson: 'lessons', deck: 'cards', level: 'game', quiz: 'practice', start: 'practice', exam: 'practice', result: 'practice', hands: 'practice', settings: 'today' };
+const PARENT = { lesson: 'lessons', deck: 'cards', level: 'game', quiz: 'practice', start: 'practice', exam: 'practice', result: 'practice', hands: 'practice', settings: 'today', about: 'today' };
 function go(v, force) { if (location.hash.slice(1) === v) { if (force) show(); } else location.hash = v; }
 function show() {
   game?.stop(); game = null; clearInterval(tick); document.body.className = '';
