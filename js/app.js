@@ -13,7 +13,7 @@ if (typeof MORE !== 'undefined') for (const l of LESSONS) l.q.push(...(MORE[l.id
 const BANK = LESSONS.flatMap(l => l.q.map((q, i) => ({ id: l.id + '.' + i, o: l.o, q: q[0], a: q[1], why: q[2], l: l.id })));
 
 // ---------- saved progress ----------
-const blank = () => ({ v: 1, done: {}, cards: {}, miss: {}, lv: {}, ex: [], hands: {}, exam: '', run: null, sc: {}, seen: {}, dr: {}, day: {}, plan: null, pace: null, upd: 0 });
+const blank = () => ({ v: 1, done: {}, cards: {}, miss: {}, lv: {}, ex: [], hands: {}, exam: '', run: null, sc: {}, seen: {}, dr: {}, day: {}, plan: null, pace: null, mix: {}, rq: null, upd: 0 });
 let S = blank(), remote = null, timer = 0;
 const clean = o => o && typeof o === 'object' && o.v === 1 && ['done', 'cards', 'miss', 'lv', 'hands'].every(k => o[k] && typeof o[k] === 'object') && Array.isArray(o.ex) ? { ...blank(), ...o } : null;
 try { S = clean(JSON.parse(localStorage.getItem(KEY))) || S; } catch { }
@@ -59,7 +59,7 @@ function prose(src, figs = {}, full = false) { // full: written lessons, where t
 
 // ---------- pieces ----------
 const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const I = { today: svg('<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>'), lessons: svg('<path d="M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v14"/>'), cards: svg('<rect x="3" y="7" width="13" height="13" rx="3"/><path d="M8 4h9a3 3 0 0 1 3 3v9"/>'), game: svg('<circle cx="7" cy="7" r="3.5"/><path d="M17 3.5 20.5 7 17 10.5 13.5 7zM4 14h6v6H4z"/><path d="m17 13.5 3.5 6.5h-7z"/>'), practice: svg('<path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM8.500 14l2.500 2.500 4.500-5"/>'), ok: svg('<path d="m5 13 4 4L19 7"/>'), play: svg('<path d="M8 5v14l11-7z" fill="currentColor"/>'), todo: svg('<circle cx="12" cy="12" r="8"/>'), chart: svg('<path d="M5 20V10M12 20V4M19 20v-7"/>'), bolt: svg('<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>'), info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.500v.1"/>'), gear: svg('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>') };
+const I = { mix: svg('<path d="M3 7h3c5 0 6 10 11 10h4M3 17h3c2 0 3.300-1.600 4.500-3.500M13.500 9.500C14.500 8 15.500 7 17 7h4M18 4l3 3-3 3M18 14l3 3-3 3"/>'), today: svg('<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>'), lessons: svg('<path d="M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v14"/>'), cards: svg('<rect x="3" y="7" width="13" height="13" rx="3"/><path d="M8 4h9a3 3 0 0 1 3 3v9"/>'), game: svg('<circle cx="7" cy="7" r="3.5"/><path d="M17 3.5 20.5 7 17 10.5 13.5 7zM4 14h6v6H4z"/><path d="m17 13.5 3.5 6.5h-7z"/>'), practice: svg('<path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM8.500 14l2.500 2.500 4.500-5"/>'), ok: svg('<path d="m5 13 4 4L19 7"/>'), play: svg('<path d="M8 5v14l11-7z" fill="currentColor"/>'), todo: svg('<circle cx="12" cy="12" r="8"/>'), chart: svg('<path d="M5 20V10M12 20V4M19 20v-7"/>'), bolt: svg('<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>'), info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.500v.1"/>'), gear: svg('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>') };
 const head = (t, sub = '', back = '') => `<header>${back ? `<button class="back" data-a="go" data-v="${back}">‹ Back</button>` : ''}<h1>${esc(t)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</header>`;
 const row = (href, ic, t, s, end = '', on = false) => `<a class="row" href="#${href}"><span class="ic${on ? ' on' : ''}">${ic}</span><span><b>${esc(t)}</b><small>${esc(s)}</small></span><span class="end">${end}</span></a>`;
 const ordered = ORDER.flatMap(d => LESSONS.filter(l => l.d === d));
@@ -75,6 +75,34 @@ const score = d => { const s = S.sc[d] || ''; return s.length < 8 ? null : Math.
 const level = p => p === null ? ['', 'Not enough answers yet'] : p >= 80 ? ['g', 'On track'] : p >= 70 ? ['', 'Close'] : ['r', 'Needs work'];
 // Questions you haven't seen, or saw longest ago, come first
 const fresh = pool => shuffle(pool).sort((a, b) => (S.seen[a.id]?.[0] || 0) - (S.seen[b.id]?.[0] || 0) || (S.seen[a.id]?.[1] || 0) - (S.seen[b.id]?.[1] || 0));
+// ---------- all topics at random ----------
+// Each bag is used up before anything in it repeats, and what is left is saved, so rounds add up to full coverage.
+function draw(name, all, n = 1) {
+  const out = []; let bag = (S.mix[name] || []).filter(x => all.includes(x));
+  while (out.length < Math.min(n, all.length)) {
+    if (!bag.length) bag = shuffle(all.filter(x => !out.includes(x)));
+    const x = bag.shift(); if (!out.includes(x)) out.push(x);
+  }
+  S.mix[name] = bag; return out;
+}
+// How many of n belong to each area, weighted like the exam
+function share(n) {
+  const raw = ORDER.map(d => [d, n * WEIGHT[d] / 100]), o = Object.fromEntries(raw.map(([d, x]) => [d, Math.floor(x)]));
+  let rest = n - Object.values(o).reduce((a, b) => a + b, 0); for (const [d] of raw.sort((a, b) => b[1] % 1 - a[1] % 1)) if (rest-- > 0) o[d]++;
+  return o;
+}
+// n random items from every area. one(lesson, chosen) returns an item for that lesson, or nothing if it has none left.
+// Quizzes, flash cards and games can all use this; each needs its own name.
+function allTopics(name, n, one) {
+  const out = [];
+  for (const [d, k] of Object.entries(share(n))) {
+    const ids = LESSONS.filter(l => l.d === +d).map(l => l.id);
+    for (let got = 0, miss = 0; got < k && miss < ids.length;) { const x = one(draw(name + d, ids)[0], out); if (x) { out.push(x); got++; miss = 0; } else miss++; }
+  }
+  return shuffle(out);
+}
+const anyQuestions = n => allTopics('q', n, (l, got) => fresh(BANK.filter(q => q.l === l && !got.includes(q)))[0]);
+const anyCards = n => shuffle(Object.entries(share(n)).flatMap(([d, k]) => { const C = CARDS.filter(c => c.dom === +d); return draw('c' + d, C.map(c => c.t), k).map(t => C.find(c => c.t === t)); }));
 function weakPick(n) {
   let pool = BANK.filter(q => S.done[q.l] || S.seen[q.id]); if (pool.length < 40) pool = BANK;
   const w = q => { const p = score(q.o[0]), s = S.seen[q.id]; return (1.1 - (p === null ? 65 : p) / 100) ** 2 * (!s ? 2 : s[2] ? (today() - s[1] > 3 ? .8 : .2) : 4) * (s?.[1] === today() ? .2 : 1); };
@@ -146,6 +174,7 @@ ${S.run ? row('exam', I.practice, 'Finish your exam', 'You left one in progress'
 ${T.length ? `<h2>Today’s plan</h2>${left === null ? '<p class="dim">This is a steady pace of about 25 minutes of lessons a day. <a href="#settings">Set your exam date</a> to fit the plan to it.</p>' : heavy ? `<p class="dim">${P.les.length} lessons, about ${load} minutes, is a lot for one day. If you can, <a href="#settings">move your exam date</a>.</p>` : ''}${T.map(x => row(x.go, x.ok ? I.ok : I.todo, x.t, x.s, '', x.ok)).join('')}` : ''}
 <h2>Your progress</h2><p class="dim">${Object.keys(S.done).length} of ${LESSONS.length} lessons done</p>${ORDER.map(k => { const L = LESSONS.filter(l => l.d === k), x = L.filter(l => S.done[l.id]).length, p = score(k); return `<div class="dom"><div><span>${DOMS[k]}</span><span class="dim">${x}/${L.length}${p === null ? '' : ` · ${p}% right`}</span></div><div class="bar" role="img" aria-label="${x} of ${L.length} lessons"><i style="width:${x / L.length * 100}%"></i></div></div>`; }).join('')}
 ${row('weak', I.chart, 'Your weak spots', 'Scores by area, and what to work on')}
+${row('random', I.mix, 'All topics, shuffled', 'Random questions, cards and drills from every area')}
 ${row('level-' + lv[0], I.game, 'Match game', 'Next: ' + lv[2], Object.values(S.lv).reduce((a, b) => a + b, 0) + ' ★')}
 ${row('about', I.info, 'About the exam', 'Time, questions, scoring and test day')}
 ${row('settings', I.gear, 'Settings and backup', S.exam ? 'Exam: ' + new Date(S.exam + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'long', day: 'numeric' }) : 'Set your exam date')}</div>`;
@@ -155,11 +184,19 @@ ${row('settings', I.gear, 'Settings and backup', S.exam ? 'Exam: ' + new Date(S.
     return head('Your weak spots', 'Based on your latest 40 answers in each area', 'practice') + `<div class="pad"><button class="btn" data-a="go" data-v="quiz-weak">Start a weak-spot quiz</button><p class="dim">10 questions, picked mostly from what you get wrong.</p>${ORDER.map(k => { const p = score(k), [c, w] = level(p), n = (S.sc[k] || '').length; return `<div class="dom"><div><span>${DOMS[k]}</span><b>${p === null ? '–' : p + '%'}</b></div><div class="bar ${c}"><i style="width:${p || 0}%"></i></div><small class="dim">${p === null ? `Answer ${8 - n} more question${8 - n === 1 ? '' : 's'} to get a score` : w}</small></div>`; }).join('')}
 <h2>Topics to work on</h2>${W.length ? W.map(x => row('lesson-' + x.l.id, I.lessons, x.l.t, `Objective ${x.o}: ${x.ok} of ${x.n} right`)).join('') : `<p>${any ? 'Nothing stands out right now. Topics show up here when you get more than one in five wrong.' : 'Answer some questions in lessons or quizzes, and the topics you miss most will show up here.'}</p>`}<p class="dim" style="padding-top:14px">The goal is 80% overall with no area under 70%.</p></div>`;
   },
+  random() {
+    const z = S.rq;
+    return head('All topics, shuffled', 'Every area of the exam, in random order, whether or not you’ve done the lesson.', 'practice') + `<div class="pad">${z ? row('quiz-' + z.k, I.mix, 'Finish your quiz', `${z.i} of ${z.ids.length} answered`, '', true) : ''}
+<h2>Questions</h2><p class="dim">Weighted like the exam. Questions you haven’t seen come first.</p>${[[10, 'About 10 minutes'], [25, 'About 25 minutes'], [50, 'About 50 minutes']].map(([n, t]) => row('quiz-all' + n, I.practice, n + ' questions', z?.k === 'all' + n ? 'Picks up where you left off' : t)).join('')}
+<h2>Flash cards</h2><p class="dim">Drawn from all ${CARDS.length} terms. You’ll see every term in an area before any of them repeat.</p>${[20, 50].map(n => row('deck-all' + n, I.cards, n + ' cards', 'Terms from all five areas')).join('')}
+<h2>Ports and acronyms</h2><p class="dim">All ${DRILL.ports.length + DRILL.acronyms.length} items take turns too.</p>${[20, 50].map(n => row('drill-all' + n, I.bolt, n + ' quick questions', 'Ports, secure protocols and acronyms')).join('')}
+<p class="dim" style="padding-top:14px">Checkpoint and practice exam questions never show up here, so those scores stay honest.</p></div>`;
+  },
   drill(k) {
-    const pool = { ports: DRILL.ports, acronyms: DRILL.acronyms, mix: [...DRILL.ports, ...DRILL.acronyms] }[k];
-    if (!pool) { const kn = L => L.filter(x => (S.dr[x.k] || 0) >= 3).length; return head('Ports and acronyms', 'Quick rounds of 20. Three in a row means you know it.', 'cards') + `<div class="pad">${row('drill-mix', I.bolt, 'Mixed round', 'Ports and acronyms together', '', true)}${row('drill-ports', I.bolt, 'Ports and secure protocols', `${kn(DRILL.ports)} of ${DRILL.ports.length} known`)}${row('drill-acronyms', I.bolt, 'Acronyms', `${kn(DRILL.acronyms)} of ${DRILL.acronyms.length} known`)}<h2>Port list</h2><dl>${PORTS.map(p => `<div><dt>${p[0]} · ${esc(p[1])}</dt><dd>${esc(p[2])}</dd></div>`).join('')}</dl></div>`; }
+    const pool = { ports: DRILL.ports, acronyms: DRILL.acronyms, mix: [...DRILL.ports, ...DRILL.acronyms], all20: 1, all50: 1 }[k], ALL = [...DRILL.ports, ...DRILL.acronyms];
+    if (!pool) { const kn = L => L.filter(x => (S.dr[x.k] || 0) >= 3).length; return head('Ports and acronyms', 'Quick rounds of 20. Three in a row means you know it.', 'cards') + `<div class="pad">${row('drill-mix', I.bolt, 'Mixed round', 'Ports and acronyms together', '', true)}${row('drill-all20', I.mix, 'Shuffle everything', 'Every item comes up before any repeats')}${row('drill-ports', I.bolt, 'Ports and secure protocols', `${kn(DRILL.ports)} of ${DRILL.ports.length} known`)}${row('drill-acronyms', I.bolt, 'Acronyms', `${kn(DRILL.acronyms)} of ${DRILL.acronyms.length} known`)}<h2>Port list</h2><dl>${PORTS.map(p => `<div><dt>${p[0]} · ${esc(p[1])}</dt><dd>${esc(p[2])}</dd></div>`).join('')}</dl></div>`; }
     const mixd = (L, n) => { const old = L.filter(x => x.k in S.dr && S.dr[x.k] < 3), a = shuffle(old).slice(0, Math.ceil(n * .6)), nw = shuffle(L.filter(x => !(x.k in S.dr))).slice(0, n - a.length), b = [...a, ...nw]; return shuffle([...b, ...shuffle(L.filter(x => !b.includes(x))).slice(0, n - b.length)]); };
-    const q = k === 'mix' ? shuffle([...mixd(DRILL.ports, 10), ...mixd(DRILL.acronyms, 10)]) : mixd(pool, 20);
+    const q = k.startsWith('all') ? draw('d', ALL.map(x => x.k), +k.slice(3)).map(y => ALL.find(x => x.k === y)) : k === 'mix' ? shuffle([...mixd(DRILL.ports, 10), ...mixd(DRILL.acronyms, 10)]) : mixd(pool, 20);
     quiz = { kind: 'drill', k, i: 0, good: 0, qs: q.map(x => ({ ...x, opts: shuffle([x.a, ...shuffle([...new Set(x.from)].filter(y => y !== x.a)).slice(0, 3)]), pick: null })) }; return drillHtml();
   },
   lessons() {
@@ -177,9 +214,10 @@ ${row('settings', I.gear, 'Settings and backup', S.exam ? 'Exam: ' + new Date(S.
   },
   cards() {
     const n = due().length, st = CARDS.filter(c => S.cards[c.t]?.[0] >= 4).length;
-    return head('Flash cards', `${st} of ${CARDS.length} learned`) + `<div class="pad"><a class="btn" style="text-decoration:none" href="#deck-due">${n ? `Review ${Math.min(n, 20)} card${n > 1 ? 's' : ''}` : 'Nothing due'}</a><p class="dim">Cards you know come back after longer and longer gaps. Cards you miss come back the same day.</p><h2>Quick drill</h2>${row('drill', I.bolt, 'Ports and acronyms', 'Rounds of 20 quick questions', '', true)}<h2>By area</h2>${ORDER.map(k => { const C = CARDS.filter(c => c.dom === k); return row('deck-' + k, I.cards, DOMS[k], `${C.filter(c => S.cards[c.t]?.[0] >= 4).length} of ${C.length} learned`); }).join('')}</div>`;
+    return head('Flash cards', `${st} of ${CARDS.length} learned`) + `<div class="pad"><a class="btn" style="text-decoration:none" href="#deck-due">${n ? `Review ${Math.min(n, 20)} card${n > 1 ? 's' : ''}` : 'Nothing due'}</a><p class="dim">Cards you know come back after longer and longer gaps. Cards you miss come back the same day.</p><h2>All topics</h2>${row('deck-all20', I.mix, 'Shuffle 20 cards', 'Random terms from every area')}${row('deck-all50', I.mix, 'Shuffle 50 cards', 'A longer round')}<h2>Quick drill</h2>${row('drill', I.bolt, 'Ports and acronyms', 'Rounds of 20 quick questions', '', true)}<h2>By area</h2>${ORDER.map(k => { const C = CARDS.filter(c => c.dom === k); return row('deck-' + k, I.cards, DOMS[k], `${C.filter(c => S.cards[c.t]?.[0] >= 4).length} of ${C.length} learned`); }).join('')}</div>`;
   },
   deck(k) {
+    if (['all20', 'all50'].includes(k)) { deck = { k, q: anyCards(+k.slice(3)), i: 0, flip: false, good: 0 }; deck.n = deck.q.length; save(); return deckHtml(); }
     const pool = k === 'due' ? due() : CARDS.filter(c => c.dom === +k), rank = c => S.cards[c.t] ? S.cards[c.t][1] <= today() ? 0 : 2 : 1;
     deck = { k, q: shuffle(pool).sort((a, b) => rank(a) - rank(b)).slice(0, 20), i: 0, flip: false, good: 0 }; deck.n = deck.q.length;
     return deckHtml();
@@ -193,11 +231,16 @@ ${row('settings', I.gear, 'Settings and backup', S.exam ? 'Exam: ' + new Date(S.
   },
   practice() {
     const m = Object.keys(S.miss).length;
-    return head('Practice', 'Quizzes, timed exams and hands-on tasks') + `<div class="pad">${row('about', I.info, 'About the exam', 'Time, questions, scoring and test day')}<h2>Quick practice</h2>${row('weak', I.chart, 'Your weak spots', 'Scores by area and a quiz to fix them', '', true)}${row('quiz-mix', I.practice, 'Mixed quiz', '10 questions, weighted like the exam')}${row('quiz-miss', I.practice, 'Questions you missed', m ? 'Get one right to clear it' : 'None right now', m || '')}${ORDER.map(k => row('quiz-' + k, I.practice, DOMS[k], '10 questions')).join('')}
+    return head('Practice', 'Quizzes, timed exams and hands-on tasks') + `<div class="pad">${row('about', I.info, 'About the exam', 'Time, questions, scoring and test day')}<h2>Quick practice</h2>${row('weak', I.chart, 'Your weak spots', 'Scores by area and a quiz to fix them', '', true)}${row('random', I.mix, 'All topics, shuffled', S.rq ? `Quiz in progress: ${S.rq.i} of ${S.rq.ids.length} answered` : 'Quizzes, cards and drills from every area')}${row('quiz-miss', I.practice, 'Questions you missed', m ? 'Get one right to clear it' : 'None right now', m || '')}${ORDER.map(k => row('quiz-' + k, I.practice, DOMS[k], '10 questions')).join('')}
 <h2>Timed exams</h2><p class="dim">Save these for their dates in your plan. Seeing the questions early makes the score less useful.</p>${EXAMS.map(e => { const b = S.ex.filter(x => x.id === e.id).at(-1); return row('start-' + e.id, I.practice, e.title, `${e.questions.length} questions, ${e.minutes} minutes`, b ? b.pct + '%' : '', !!b); }).join('')}
 <h2>Hands-on tasks</h2><p class="dim">Practice for the exam’s performance-based questions.</p>${HANDS.map(h => row('hands-' + h.id, I.practice, h.title, `Objective ${h.o}`, S.hands[h.id] != null ? S.hands[h.id] + '%' : '', S.hands[h.id] === 100)).join('')}</div>`;
   },
   quiz(k) {
+    if (['all10', 'all25', 'all50'].includes(k)) {
+      let r = S.rq; if (r && (r.k !== k || r.i >= r.ids.length || !r.ids.every(id => BANK.some(q => q.id === id)))) r = null;
+      if (!r) { r = S.rq = { k, ids: anyQuestions(+k.slice(3)).map(q => q.id), i: 0, good: 0, by: {} }; save(); }
+      quiz = { kind: 'quick', k, i: r.i, good: r.good, by: r.by, qs: r.ids.map(id => prep(BANK.find(q => q.id === id))) }; return quickHtml();
+    }
     let pool = k === 'miss' ? shuffle(BANK.filter(q => S.miss[q.id])) : k === 'weak' ? weakPick(10) : k.startsWith('les-') ? BANK.filter(q => q.l === k.slice(4) && +q.id.split('.')[1] > 2) : k === 'mix' ? [1, 2, 3, 4, 5].flatMap(d => fresh(BANK.filter(q => +q.o[0] === d)).slice(0, [0, 2, 2, 2, 3, 1][d])) : fresh(BANK.filter(q => q.o[0] === k));
     if (!pool.length) return head('Questions you missed', '', 'practice') + '<div class="pad"><p style="padding-top:16px">You have no missed questions. Any you get wrong in lessons and quizzes will show up here.</p></div>';
     quiz = { kind: 'quick', k, i: 0, good: 0, qs: shuffle(pool.slice(0, 10)).map(prep) }; return quickHtml();
@@ -241,8 +284,8 @@ const prep = q => ({ ...q, ord: shuffle(q.a.map((_, i) => i)), pick: null });
 const qHtml = (q, qi) => `<div class="qz" id="q${qi}"><p>${esc(q.q)}</p>${q.ord.map(i => `<button class="opt${q.pick === null ? '' : i === 0 ? ' ok' : i === q.pick ? ' no' : ''}" data-a="ans" data-q="${qi}" data-v="${i}" ${q.pick === null ? '' : 'disabled'}>${q.pick !== null && i === 0 ? '<small>Correct</small>' : q.pick === i ? '<small>Your answer</small>' : ''}${esc(q.a[i])}</button>`).join('')}${q.pick === null ? '' : `<div class="why" role="status">${esc(q.why)}</div>`}</div>`;
 function quickHtml() {
   const z = quiz, q = z.qs[z.i];
-  if (!q) return head(`${z.good} of ${z.qs.length} correct`, z.good / z.qs.length >= .8 ? 'Strong work.' : 'Missed questions are saved for you to retry.', 'practice') + `<div class="pad"><button class="btn" data-a="again" data-v="quiz-${z.k}">New quiz</button><button class="btn alt" data-a="go" data-v="practice">Back to practice</button></div>`;
-  return head(`Question ${z.i + 1} of ${z.qs.length}`, `Objective ${q.o}`, 'practice') + `<div class="pad">${qHtml(q, z.i)}${q.pick === null ? '' : `<button class="btn" data-a="qnext">${z.i + 1 < z.qs.length ? 'Next question' : 'See result'}</button><button class="btn alt" data-a="go" data-v="lesson-${q.l}">Read the lesson</button>`}</div>`;
+  if (!q) return head(`${z.good} of ${z.qs.length} correct`, z.good / z.qs.length >= .8 ? 'Strong work.' : 'Missed questions are saved for you to retry.', 'practice') + `<div class="pad"><button class="btn" data-a="again" data-v="quiz-${z.k}">New quiz</button><button class="btn alt" data-a="go" data-v="${z.by ? 'random' : 'practice'}">${z.by ? 'Back to all topics' : 'Back to practice'}</button>${z.by ? '<h2>By area</h2>' + ORDER.filter(d => z.by[d]).map(d => `<div class="dom"><div><span>${DOMS[d]}</span><b>${z.by[d][0]} of ${z.by[d][1]}</b></div><div class="bar"><i style="width:${z.by[d][0] / z.by[d][1] * 100}%"></i></div></div>`).join('') : ''}</div>`;
+  return head(`Question ${z.i + 1} of ${z.qs.length}`, z.by ? DOMS[q.o[0]] : `Objective ${q.o}`, z.by ? 'random' : 'practice') + `<div class="pad">${qHtml(q, z.i)}${q.pick === null ? '' : `<button class="btn" data-a="qnext">${z.i + 1 < z.qs.length ? 'Next question' : 'See result'}</button><button class="btn alt" data-a="go" data-v="lesson-${q.l}">Read the lesson</button>`}${z.by && z.i + 1 < z.qs.length ? '<button class="btn alt" data-a="qstop">Stop and see my score</button>' : ''}</div>`;
 }
 function drillHtml() {
   const z = quiz, q = z.qs[z.i];
@@ -277,7 +320,8 @@ const paint = (h, top) => { app.innerHTML = h; if (top) scrollTo(0, 0); };
 const A = {
   go: v => go(v), again: v => go(v, true),
   done(v) { S.done[v] = S.done[v] || Date.now(); save(); const n = ordered[ordered.indexOf(byId[v]) + 1]; toast('Lesson done. Its cards are unlocked.'); go(n ? 'lesson-' + n.id : 'today'); },
-  ans(v, b) { const i = +b.dataset.q, q = quiz.qs[i]; if (q.pick !== null) return; q.pick = +v; record(q, !q.pick); if (quiz.kind === 'quick') bump(quiz.k === 'miss' ? 'miss' : 'qs'); if (q.pick) S.miss[q.id] = 1; else { delete S.miss[q.id]; if (quiz.kind === 'quick') quiz.good++; } save(); if (quiz.kind === 'quick') paint(quickHtml()); else $('#q' + i).outerHTML = qHtml(q, i); },
+  ans(v, b) { const i = +b.dataset.q, q = quiz.qs[i]; if (q.pick !== null) return; q.pick = +v; record(q, !q.pick); if (quiz.kind === 'quick') bump(quiz.k === 'miss' ? 'miss' : 'qs'); if (q.pick) S.miss[q.id] = 1; else { delete S.miss[q.id]; if (quiz.kind === 'quick') quiz.good++; } if (quiz.by) { const x = quiz.by[q.o[0]] ??= [0, 0]; x[1]++; if (!q.pick) x[0]++; S.rq = i + 1 < quiz.qs.length ? { ...S.rq, i: i + 1, good: quiz.good, by: quiz.by } : null; } save(); if (quiz.kind === 'quick') paint(quickHtml()); else $('#q' + i).outerHTML = qHtml(q, i); },
+  qstop() { const z = quiz; z.qs = z.qs.slice(0, z.i + (z.qs[z.i].pick === null ? 0 : 1)); z.i = z.qs.length; S.rq = null; save(); if (z.i) paint(quickHtml(), true); else go('random'); },
   qnext() { quiz.i++; paint(quickHtml(), true); },
   dans(v) { const z = quiz, q = z.qs[z.i]; if (q.pick !== null) return; q.pick = q.opts[+v]; const ok = q.pick === q.a; S.dr[q.k] = ok ? Math.min(9, (S.dr[q.k] || 0) + 1) : 0; if (ok) z.good++; bump('drill'); save(); paint(drillHtml()); if (ok) setTimeout(() => { if (quiz === z && z.qs[z.i] === q && location.hash.startsWith('#drill-')) A.dnext(); }, 800); },
   dnext() { quiz.i++; paint(drillHtml(), true); },
@@ -306,7 +350,7 @@ app.addEventListener('change', e => { if (e.target.id === 'xd') { S.exam = /^\d{
 
 // ---------- navigation ----------
 const TABS = [['today', 'Today'], ['lessons', 'Lessons'], ['cards', 'Cards'], ['game', 'Game'], ['practice', 'Practice']];
-const PARENT = { lesson: 'lessons', deck: 'cards', level: 'game', quiz: 'practice', start: 'practice', exam: 'practice', result: 'practice', hands: 'practice', settings: 'today', about: 'today', weak: 'practice', drill: 'cards' };
+const PARENT = { lesson: 'lessons', deck: 'cards', level: 'game', quiz: 'practice', start: 'practice', exam: 'practice', result: 'practice', hands: 'practice', settings: 'today', about: 'today', weak: 'practice', random: 'practice', drill: 'cards' };
 function go(v, force) { if (location.hash.slice(1) === v) { if (force) show(); } else location.hash = v; }
 function show() {
   game?.stop(); game = null; clearInterval(tick); document.body.className = '';
