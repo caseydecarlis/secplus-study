@@ -63,7 +63,7 @@ ${row('level-' + lv[0], I.game, 'Match game', 'Next: ' + lv[2], Object.values(S.
 ${row('quiz-mix', I.practice, 'Quick quiz', '10 mixed questions', '', true)}
 <h2>Your progress</h2>${ORDER.map(k => { const L = LESSONS.filter(l => l.d === k), x = L.filter(l => S.done[l.id]).length; return `<div class="dom"><div><span>${DOMS[k]}</span><span class="dim">${x}/${L.length}</span></div><div class="bar" role="img" aria-label="${x} of ${L.length} lessons"><i style="width:${x / L.length * 100}%"></i></div></div>`; }).join('')}
 ${row('about', I.info, 'About the exam', 'Time, questions, scoring and test day')}
-${row('settings', I.gear, 'Exam date and backup', S.exam ? 'Exam: ' + new Date(S.exam + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'long', day: 'numeric' }) : 'Set your exam date')}</div>`;
+${row('settings', I.gear, 'Settings and backup', S.exam ? 'Exam: ' + new Date(S.exam + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'long', day: 'numeric' }) : 'Set your exam date')}</div>`;
   },
   lessons() {
     return head('Lessons', 'Basics first. Each takes about 5 minutes.') + '<div class="pad">' + ORDER.map(k => `<h2>${DOMS[k]}</h2><p class="dim">${WEIGHT[k]}% of the exam</p>` + LESSONS.filter(l => l.d === k).map(l => row('lesson-' + l.id, S.done[l.id] ? I.ok : I.lessons, l.t, `Objective ${l.o}`, '', !!S.done[l.id])).join('')).join('') + '</div>';
@@ -133,9 +133,9 @@ ${row('settings', I.gear, 'Exam date and backup', S.exam ? 'Exam: ' + new Date(S
 <h2>Check before you book</h2><p class="dim">Details were checked on December 31, 2026. Rules can change, so look at the official pages. These need internet.</p>${link('Security+ V8 exam details', 'CompTIA', 'https://www.comptia.org/en-us/certifications/security/v8/')}${link('Retake policy', 'CompTIA', 'https://www.comptia.org/en-us/resources/test-policies/comptia-certification-retake-policy/')}${link('ID requirements', 'CompTIA help', 'https://help.comptia.org/hc/en-us/articles/11187173177748-What-Are-the-Identification-Requirements-for-Taking-an-Exam')}${link('Rules for testing at home', 'CompTIA', 'https://www.comptia.org/en-us/resources/test-policies/online-proctored-exam-guidelines/')}</div>`;
   },
   settings() {
-    return head('Exam date and backup', '', 'today') + `<div class="pad"><h2>Exam date</h2><label for="xd">When is your exam?</label><input type="date" id="xd" value="${esc(S.exam)}">
+    return head('Settings and backup', `Version ${APP_VERSION}`, 'today') + `<div class="pad"><h2>Exam date</h2><label for="xd">When is your exam?</label><input type="date" id="xd" value="${esc(S.exam)}">
 <h2>Backup</h2><p>Your progress is saved in this app only. Copy this code somewhere safe, such as Notes. To restore it, or to move to another copy of the app, paste it below.</p><button class="btn" data-a="copy">Copy my backup code</button><label for="bk">Backup code</label><textarea id="bk" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><button class="btn alt" data-a="restore">Restore from this code</button>
-<h2>About</h2><p class="dim">A free, unofficial study aid for CompTIA Security+ SY0-801. Lessons and questions are original, and aren’t from the real exam. Not affiliated with or endorsed by CompTIA. Videos belong to their creators.</p></div>`;
+<h2>App version</h2><p>Version <b>${APP_VERSION}</b></p>${typeof Updater !== 'undefined' && Updater ? '<button class="btn alt" data-a="update">Check for updates</button><p class="dim">The app also checks each time you open it online. Updates keep your progress.</p>' : ''}<h2>About</h2><p class="dim">A free, unofficial study aid for CompTIA Security+ SY0-801. Lessons and questions are original, and aren’t from the real exam. Not affiliated with or endorsed by CompTIA. Videos belong to their creators.</p></div>`;
   }
 };
 
@@ -192,6 +192,7 @@ const A = {
     else { n = h.items.length; h.items.forEach((it, i) => { const ok = $('#hs' + i).value === it.a; if (ok) g++; const w = $(`#hi${i} .why`); w.hidden = false; w.innerHTML = ok ? `<b style="color:var(--ok)">Correct.</b> ${esc(it.why)}` : `<b style="color:var(--bad)">It’s ${esc(it.a)}.</b> ${esc(it.why)}`; }); $('#hr').innerHTML = `<div class="why"><b>${g} of ${n} correct.</b></div>`; }
     S.hands[h.id] = Math.max(S.hands[h.id] || 0, Math.round(g / n * 100)); save();
   },
+  async update(v, b) { b.disabled = true; b.textContent = 'Checking…'; const x = await Updater.now(); if (x === 'new') { b.textContent = 'Updating…'; setTimeout(() => location.reload(), 15000); navigator.serviceWorker.addEventListener('controllerchange', () => location.reload()); return; } b.disabled = false; b.textContent = 'Check for updates'; toast(x === 'same' ? 'You have the newest version' : 'Couldn’t check. Are you online?'); },
   copy() { const c = btoa(unescape(encodeURIComponent(JSON.stringify(S)))), t = $('#bk'); t.value = c; Promise.resolve().then(() => navigator.clipboard.writeText(c)).then(() => toast('Copied'), () => { t.focus(); t.select(); toast('Press and hold the code to copy it'); }); },
   restore() { let o = null; try { o = clean(JSON.parse(decodeURIComponent(escape(atob($('#bk').value.replace(/\s/g, '')))))); } catch { } if (!o) return toast('That code isn’t complete. Copy it again.'); S = o; save(); toast('Progress restored'); go('today'); }
 };
