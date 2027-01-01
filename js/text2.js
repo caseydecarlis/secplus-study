@@ -136,7 +136,7 @@ If a question quotes an attacker and asks which principle is used, look for the 
 ## Messages
 **Phishing** is a fake message, usually email, sent to many people in the hope that some will click. The other names describe a narrower target or a different channel.
 
-**Spear phishing** is aimed at one person or team and uses real details about them. **Whaling** is spear phishing aimed at a top executive. **Smishing** arrives as a text message. **Vishing** is a voice call, and cloned voices now make it far more convincing. **Quishing** uses a malicious QR code.
+**Spear phishing** is aimed at one person or team and uses real details about them. **Whaling** is spear phishing aimed at a top executive. **Smishing** arrives as a text message. **Vishing** is a voice call. **Deepfakes**, which are AI-made copies of a real person's voice or face, now make calls far more convincing. **Quishing** uses a malicious QR code.
 
 Attackers go wherever people talk. That includes text messages in both the older **SMS** and the newer **RCS** formats, instant messengers, and workplace **collaboration tools** such as Teams or Slack. Staff trust a message in the company chat more than an email, so a stolen chat account is especially useful to an attacker.
 

@@ -1,6 +1,6 @@
 # Sec+ Study
 
-A free, offline phone app for the CompTIA Security+ SY0-801 exam: text lessons, flash cards, a match-3 term game, quizzes, timed practice exams and hands-on tasks.
+A free, offline phone app for the CompTIA Security+ SY0-801 exam: written lessons with diagrams, flash cards, a match-3 term game, quizzes, timed practice exams and hands-on tasks.
 
 On an iPhone, open the page in Safari, tap Share, then **Add to Home Screen**.
 

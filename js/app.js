@@ -105,7 +105,7 @@ function plan() {
   const will = id => S.done[id] || P.les.includes(id), upto = id => ordered.slice(0, ordered.indexOf(byId[id]) + 1).every(l => will(l.id));
   const T = P.tasks, studied = todo.length <= P.les.length;
   if (D === 0) { S.plan = P; return P; }
-  if (due().length) T.push({ k: 'cards', n: Math.min(20, due().length) });
+  if (due().length) T.push({ k: 'cards', n: Math.min(40, due().length) });
   if (!last && Object.keys(S.seen).length + P.les.length) T.push({ k: 'qs', n: 10 });
   T.push({ k: 'drill', n: 20 });
   if (!last) {
