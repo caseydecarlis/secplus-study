@@ -1,7 +1,6 @@
 // App screens, progress and quizzes.
 const DOMS = { 3: 'Security Architecture', 2: 'Threats, Vulnerabilities, Attacks', 4: 'Security Operations', 1: 'General Concepts', 5: 'Program Management' };
 const WEIGHT = { 1: 16, 2: 24, 3: 19, 4: 27, 5: 14 }, ORDER = [1, 3, 2, 4, 5], KEY = 'secplus-study-1', DAY = 864e5;
-LEVELS.sort((a, b) => ORDER.indexOf(a[1]) - ORDER.indexOf(b[1]));
 const $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const shuffle = a => { a = [...a]; for (let i = a.length; i > 1;) { const j = Math.floor(Math.random() * i--); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -13,7 +12,7 @@ if (typeof MORE !== 'undefined') for (const l of LESSONS) l.q.push(...(MORE[l.id
 const BANK = LESSONS.flatMap(l => l.q.map((q, i) => ({ id: l.id + '.' + i, o: l.o, q: q[0], a: q[1], why: q[2], l: l.id })));
 
 // ---------- saved progress ----------
-const blank = () => ({ v: 1, done: {}, cards: {}, miss: {}, lv: {}, ex: [], hands: {}, exam: '', run: null, sc: {}, seen: {}, dr: {}, day: {}, plan: null, pace: null, mix: {}, rq: null, upd: 0 });
+const blank = () => ({ v: 1, done: {}, cards: {}, miss: {}, lv: {}, ex: [], hands: {}, exam: '', run: null, sc: {}, seen: {}, dr: {}, day: {}, plan: null, pace: null, mix: {}, rq: null, ir: {}, sort: {}, shift: null, upd: 0 });
 let S = blank(), remote = null, timer = 0;
 const clean = o => o && typeof o === 'object' && o.v === 1 && ['done', 'cards', 'miss', 'lv', 'hands'].every(k => o[k] && typeof o[k] === 'object') && Array.isArray(o.ex) ? { ...blank(), ...o } : null;
 try { S = clean(JSON.parse(localStorage.getItem(KEY))) || S; } catch { }
@@ -59,13 +58,12 @@ function prose(src, figs = {}, full = false) { // full: written lessons, where t
 
 // ---------- pieces ----------
 const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const I = { mix: svg('<path d="M3 7h3c5 0 6 10 11 10h4M3 17h3c2 0 3.300-1.600 4.500-3.500M13.500 9.500C14.500 8 15.500 7 17 7h4M18 4l3 3-3 3M18 14l3 3-3 3"/>'), today: svg('<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>'), lessons: svg('<path d="M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v14"/>'), cards: svg('<rect x="3" y="7" width="13" height="13" rx="3"/><path d="M8 4h9a3 3 0 0 1 3 3v9"/>'), game: svg('<circle cx="7" cy="7" r="3.5"/><path d="M17 3.5 20.5 7 17 10.5 13.5 7zM4 14h6v6H4z"/><path d="m17 13.5 3.5 6.5h-7z"/>'), practice: svg('<path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM8.500 14l2.500 2.500 4.500-5"/>'), ok: svg('<path d="m5 13 4 4L19 7"/>'), play: svg('<path d="M8 5v14l11-7z" fill="currentColor"/>'), todo: svg('<circle cx="12" cy="12" r="8"/>'), chart: svg('<path d="M5 20V10M12 20V4M19 20v-7"/>'), bolt: svg('<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>'), info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.500v.1"/>'), gear: svg('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>') };
+const I = { alert: svg('<path d="M12 4 3 19h18zM12 10v4M12 16.800v.2"/>'), mix: svg('<path d="M3 7h3c5 0 6 10 11 10h4M3 17h3c2 0 3.300-1.600 4.500-3.500M13.500 9.500C14.500 8 15.500 7 17 7h4M18 4l3 3-3 3M18 14l3 3-3 3"/>'), today: svg('<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>'), lessons: svg('<path d="M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2zM12 6v14"/>'), cards: svg('<rect x="3" y="7" width="13" height="13" rx="3"/><path d="M8 4h9a3 3 0 0 1 3 3v9"/>'), game: svg('<circle cx="7" cy="7" r="3.5"/><path d="M17 3.5 20.5 7 17 10.5 13.5 7zM4 14h6v6H4z"/><path d="m17 13.5 3.5 6.5h-7z"/>'), practice: svg('<path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM8.500 14l2.500 2.500 4.500-5"/>'), ok: svg('<path d="m5 13 4 4L19 7"/>'), play: svg('<path d="M8 5v14l11-7z" fill="currentColor"/>'), todo: svg('<circle cx="12" cy="12" r="8"/>'), chart: svg('<path d="M5 20V10M12 20V4M19 20v-7"/>'), bolt: svg('<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>'), info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.500v.1"/>'), gear: svg('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>') };
 const head = (t, sub = '', back = '') => `<header>${back ? `<button class="back" data-a="go" data-v="${back}">‹ Back</button>` : ''}<h1>${esc(t)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</header>`;
 const row = (href, ic, t, s, end = '', on = false) => `<a class="row" href="#${href}"><span class="ic${on ? ' on' : ''}">${ic}</span><span><b>${esc(t)}</b><small>${esc(s)}</small></span><span class="end">${end}</span></a>`;
 const ordered = ORDER.flatMap(d => LESSONS.filter(l => l.d === d));
 const nextLesson = () => ordered.find(l => !S.done[l.id]);
 const due = () => CARDS.filter(c => S.cards[c.t] ? S.cards[c.t][1] <= today() : S.done[c.l]);
-const nextLevel = () => LEVELS.find(l => !S.lv[l[0]]) || LEVELS.find(l => S.lv[l[0]] < 3) || LEVELS[0];
 
 // ---------- scores ----------
 // S.sc keeps the last 40 results per area as 1s and 0s. Repeats on the same day don't count.
@@ -165,7 +163,7 @@ function tasks() {
 let game = null, quiz = null, deck = null, tick = 0;
 const V = {
   today() {
-    const left = daysLeft(), T = tasks(), n = T.filter(x => x.ok).length, nx = T.find(x => !x.ok), lv = nextLevel(), P = S.plan;
+    const left = daysLeft(), T = tasks(), n = T.filter(x => x.ok).length, nx = T.find(x => !x.ok), P = S.plan;
     const t = left === null ? 'Ready to study?' : left > 1 ? `${left} days to your exam` : left === 1 ? 'Your exam is tomorrow' : left === 0 ? 'Exam day. You’ve got this.' : 'Your exam date has passed';
     const sub = left === 0 ? 'No studying needed. Bring your IDs and arrive early.' : left < 0 ? 'Set a new date in Settings to get a daily plan.' : !nx ? 'Today’s plan is done. Nice work.' : `${n} of ${T.length} done today`;
     const load = P ? P.les.reduce((a, id) => a + mins(byId[id]), 0) : 0, heavy = load > 60;
@@ -175,7 +173,7 @@ ${T.length ? `<h2>Today’s plan</h2>${left === null ? '<p class="dim">This is a
 <h2>Your progress</h2><p class="dim">${Object.keys(S.done).length} of ${LESSONS.length} lessons done</p>${ORDER.map(k => { const L = LESSONS.filter(l => l.d === k), x = L.filter(l => S.done[l.id]).length, p = score(k); return `<div class="dom"><div><span>${DOMS[k]}</span><span class="dim">${x}/${L.length}${p === null ? '' : ` · ${p}% right`}</span></div><div class="bar" role="img" aria-label="${x} of ${L.length} lessons"><i style="width:${x / L.length * 100}%"></i></div></div>`; }).join('')}
 ${row('weak', I.chart, 'Your weak spots', 'Scores by area, and what to work on')}
 ${row('random', I.mix, 'All topics, shuffled', 'Random questions, cards and drills from every area')}
-${row('level-' + lv[0], I.game, 'Match game', 'Next: ' + lv[2], Object.values(S.lv).reduce((a, b) => a + b, 0) + ' ★')}
+${row('game', I.game, 'Games', 'Incident responder, and Speed sort for short breaks')}
 ${row('about', I.info, 'About the exam', 'Time, questions, scoring and test day')}
 ${row('settings', I.gear, 'Settings and backup', S.exam ? 'Exam: ' + new Date(S.exam + 'T12:00').toLocaleDateString(undefined, { weekday: 'short', month: 'long', day: 'numeric' }) : 'Set your exam date')}</div>`;
   },
@@ -190,6 +188,7 @@ ${row('settings', I.gear, 'Settings and backup', S.exam ? 'Exam: ' + new Date(S.
 <h2>Questions</h2><p class="dim">Weighted like the exam. Questions you haven’t seen come first.</p>${[[10, 'About 10 minutes'], [25, 'About 25 minutes'], [50, 'About 50 minutes']].map(([n, t]) => row('quiz-all' + n, I.practice, n + ' questions', z?.k === 'all' + n ? 'Picks up where you left off' : t)).join('')}
 <h2>Flash cards</h2><p class="dim">Drawn from all ${CARDS.length} terms. You’ll see every term in an area before any of them repeat.</p>${[20, 50].map(n => row('deck-all' + n, I.cards, n + ' cards', 'Terms from all five areas')).join('')}
 <h2>Ports and acronyms</h2><p class="dim">All ${DRILL.ports.length + DRILL.acronyms.length} items take turns too.</p>${[20, 50].map(n => row('drill-all' + n, I.bolt, n + ' quick questions', 'Ports, secure protocols and acronyms')).join('')}
+<h2>Games</h2>${row('ir-mix', I.alert, 'Incident responder shift', S.shift ? 'Picks up where you left off' : '5 cases, one from each area')}${row('sort-mix', I.bolt, 'Speed sort mix', '20 terms from all five areas')}
 <p class="dim" style="padding-top:14px">Checkpoint and practice exam questions never show up here, so those scores stay honest.</p></div>`;
   },
   drill(k) {
@@ -222,13 +221,7 @@ ${row('settings', I.gear, 'Settings and backup', S.exam ? 'Exam: ' + new Date(S.
     deck = { k, q: shuffle(pool).sort((a, b) => rank(a) - rank(b)).slice(0, 20), i: 0, flip: false, good: 0 }; deck.n = deck.q.length;
     return deckHtml();
   },
-  game() {
-    return head('Match game', 'Read the clue, then match three tiles of the right term.') + '<div class="pad lv">' + ORDER.map(k => `<h2>${DOMS[k]}</h2>` + LEVELS.filter(l => l[1] === k).map(l => row('level-' + l[0], I.game, l[2], l[3].map(t => t[0]).join(', '), S.lv[l[0]] ? '★'.repeat(S.lv[l[0]]) : '', !!S.lv[l[0]])).join('')).join('') + '</div>';
-  },
-  level(id) {
-    const l = LEVELS.find(x => x[0] === id); if (!l) return V.game();
-    return head(l[2], 'Learn these six, then play.', 'game') + `<div class="pad">${l[3].map((t, i) => `<div class="leg"><span class="tile">${tileFace(i, t[0])}</span><span><b>${esc(t[1])}</b>${esc(cardBy[t[1]].d)}</span></div>`).join('')}<button class="btn" data-a="play" data-v="${id}">Play</button><p class="dim">Swipe a tile to swap it, or tap two neighbors. Match 4 or 5 for a power tile. Every match uses a move, so match the right term.</p></div>`;
-  },
+  ...GAME_VIEWS,
   practice() {
     const m = Object.keys(S.miss).length;
     return head('Practice', 'Quizzes, timed exams and hands-on tasks') + `<div class="pad">${row('about', I.info, 'About the exam', 'Time, questions, scoring and test day')}<h2>Quick practice</h2>${row('weak', I.chart, 'Your weak spots', 'Scores by area and a quiz to fix them', '', true)}${row('random', I.mix, 'All topics, shuffled', S.rq ? `Quiz in progress: ${S.rq.i} of ${S.rq.ids.length} answered` : 'Quizzes, cards and drills from every area')}${row('quiz-miss', I.practice, 'Questions you missed', m ? 'Get one right to clear it' : 'None right now', m || '')}${ORDER.map(k => row('quiz-' + k, I.practice, DOMS[k], '10 questions')).join('')}
@@ -318,6 +311,7 @@ const stepsHtml = () => quiz.steps.map((s, i) => `<div class="step"><span>${i + 
 // ---------- actions ----------
 const paint = (h, top) => { app.innerHTML = h; if (top) scrollTo(0, 0); };
 const A = {
+  ...GAME_ACTIONS,
   go: v => go(v), again: v => go(v, true),
   done(v) { S.done[v] = S.done[v] || Date.now(); save(); const n = ordered[ordered.indexOf(byId[v]) + 1]; toast('Lesson done. Its cards are unlocked.'); go(n ? 'lesson-' + n.id : 'today'); },
   ans(v, b) { const i = +b.dataset.q, q = quiz.qs[i]; if (q.pick !== null) return; q.pick = +v; record(q, !q.pick); if (quiz.kind === 'quick') bump(quiz.k === 'miss' ? 'miss' : 'qs'); if (q.pick) S.miss[q.id] = 1; else { delete S.miss[q.id]; if (quiz.kind === 'quick') quiz.good++; } if (quiz.by) { const x = quiz.by[q.o[0]] ??= [0, 0]; x[1]++; if (!q.pick) x[0]++; S.rq = i + 1 < quiz.qs.length ? { ...S.rq, i: i + 1, good: quiz.good, by: quiz.by } : null; } save(); if (quiz.kind === 'quick') paint(quickHtml()); else $('#q' + i).outerHTML = qHtml(q, i); },
@@ -327,7 +321,6 @@ const A = {
   dnext() { quiz.i++; paint(drillHtml(), true); },
   flip() { deck.flip = !deck.flip; paint(deckHtml()); },
   card(v) { bump('cards'); const c = deck.q[deck.i], old = S.cards[c.t]?.[0] || 0, first = !deck.q.slice(0, deck.i).includes(c); if (+v) { if (first) { deck.good++; const b = Math.min(old + 1, 6); S.cards[c.t] = [b, today() + [0, 1, 2, 4, 8, 15, 30][b]]; } else S.cards[c.t] = [1, today() + 1]; } else { S.cards[c.t] = [0, today()]; deck.q.push(c); } save(); deck.i++; deck.flip = false; paint(deckHtml(), true); },
-  play(id) { document.body.className = 'play'; scrollTo(0, 0); game = Game.start(LEVELS.find(l => l[0] === id), app, { def: t => cardBy[t].d, quit: () => go('level-' + id, true), end: r => { game = null; document.body.className = ''; if (r.won) S.lv[id] = Math.max(S.lv[id] || 0, r.stars); r.missed.forEach(t => S.cards[t] = [0, today()]); save(); const n = LEVELS[LEVELS.findIndex(l => l[0] === id) + 1]; paint(head(r.won ? 'Level cleared' : 'Out of moves', `${r.score} points`, 'game') + `<div class="pad">${r.won ? `<p class="stars" aria-label="${r.stars} of 3 stars">${'★'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)}</p>` : '<p style="padding-top:16px">Every match costs a move, so wait for the term that fits the clue. Hints are free, but they cost you a star.</p>'}${r.missed.length ? `<h2>Worth another look</h2><p class="dim">These were added to your flash cards.</p><dl>${r.missed.map(t => `<div><dt>${esc(t)}</dt><dd>${esc(cardBy[t].d)}</dd></div>`).join('')}</dl>` : ''}${r.won && n ? `<button class="btn" data-a="go" data-v="level-${n[0]}">Next level: ${esc(n[2])}</button>` : ''}<button class="btn ${r.won ? 'alt' : ''}" data-a="play" data-v="${id}">Play again</button></div>`, true); } }); },
   begin(id) { const e = EXAMS.find(x => x.id === id); S.run = { id, end: Date.now() + e.minutes * 6e4, i: 0, ord: shuffle(e.questions.map((_, i) => i)), opts: e.questions.map(q => shuffle(q.a.map((_, i) => i))), ans: {}, flag: {} }; save(); go('exam', true); },
   xi(v) { if (S.run.i < S.run.ord.length) S.run.last = S.run.i; S.run.i = +v; save(); paint(examHtml(), true); },
   xa(v) { const r = S.run, j = r.ord[r.i], n = EXAMS.find(x => x.id === r.id).questions[j].n || 1; let a = r.ans[j] || []; v = +v; a = a.includes(v) ? a.filter(x => x !== v) : n === 1 ? [v] : a.length < n ? [...a, v] : a; if (n > 1 && !a.includes(v) && a.length === n) toast(`Choose only ${n}. Tap one to remove it.`); r.ans[j] = a; save(); paint(examHtml()); },
@@ -349,13 +342,13 @@ app.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if 
 app.addEventListener('change', e => { if (e.target.id === 'xd') { S.exam = /^\d{4}-\d\d-\d\d$/.test(e.target.value) ? e.target.value : ''; save(); toast(S.exam ? 'Exam date saved' : 'Exam date cleared'); } });
 
 // ---------- navigation ----------
-const TABS = [['today', 'Today'], ['lessons', 'Lessons'], ['cards', 'Cards'], ['game', 'Game'], ['practice', 'Practice']];
-const PARENT = { lesson: 'lessons', deck: 'cards', level: 'game', quiz: 'practice', start: 'practice', exam: 'practice', result: 'practice', hands: 'practice', settings: 'today', about: 'today', weak: 'practice', random: 'practice', drill: 'cards' };
+const TABS = [['today', 'Today'], ['lessons', 'Lessons'], ['cards', 'Cards'], ['game', 'Games'], ['practice', 'Practice']];
+const PARENT = { lesson: 'lessons', deck: 'cards', ir: 'game', sort: 'game', quiz: 'practice', start: 'practice', exam: 'practice', result: 'practice', hands: 'practice', settings: 'today', about: 'today', weak: 'practice', random: 'practice', drill: 'cards' };
 function go(v, force) { if (location.hash.slice(1) === v) { if (force) show(); } else location.hash = v; }
 function show() {
   game?.stop(); game = null; clearInterval(tick); document.body.className = '';
   const h = location.hash.slice(1) || 'today', i = h.indexOf('-'), v = i < 0 ? h : h.slice(0, i), arg = i < 0 ? '' : h.slice(i + 1), name = Object.hasOwn(V, v) ? v : 'today';
-  paint(V[name](arg), true); const tab = PARENT[name] || name;
+  const html = V[name](arg); if (typeof html === 'function') html(); else paint(html, true); const tab = PARENT[name] || name;
   $('#nav').innerHTML = TABS.map(([k, t]) => `<a href="#${k}" ${k === tab ? 'aria-current="page"' : ''}>${I[k]}${t}</a>`).join('');
 }
 addEventListener('hashchange', show); show();
