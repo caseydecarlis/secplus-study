@@ -36,16 +36,19 @@ addEventListener('click', e => {
 });
 const plain = s => s.replace(/[*`]|^\d\. /g, '').trim().toLowerCase();
 // Terms with an icon become picture rows; figures from FIGS[lesson] go right under their heading ('' is the intro).
-function prose(src, figs = {}) {
+function prose(src, figs = {}, full = false) { // full: written lessons, where the text places its own pictures
+  const pick = k => { const [, t, n] = k.match(/^@(.*?)(?:#(\d))?$/), all = (figs[t] || '').match(/<figure[\s\S]*?<\/figure>/g) || []; return n ? all[n - 1] || '' : all.join(''); };
   let h = '', mode = '', intro = true; const set = m => { if (mode !== m) { h += { ul: '</ul>', ol: '</ol>', dl: '</dl>' }[mode] || ''; h += { ul: '<ul>', ol: '<ol>', dl: '<dl class="pic">' }[m] || ''; mode = m; } };
-  const item = (t, d) => { const i = TERMIC[plain(t)] || TERMIC[plain(t.replace(/ \([^)]*\)$/, ''))]; set('dl'); h += `<div>${i ? `<span class="fi y">${ico(i)}</span>` : ''}<span><dt>${inl(t)}</dt><dd>${d}</dd></span></div>`; };
-  const open = () => { if (intro) { h += figs[''] || ''; intro = false; } };
+  const item = (t, d) => { const i = full ? '' : TERMIC[plain(t)] || TERMIC[plain(t.replace(/ \([^)]*\)$/, ''))]; set('dl'); h += `<div>${i ? `<span class="fi y">${ico(i)}</span>` : ''}<span><dt>${inl(t)}</dt><dd>${d}</dd></span></div>`; };
+  const open = () => { if (intro && !full) { h += figs[''] || ''; intro = false; } };
   for (const raw of src.split('\n')) {
     const s = raw.trim(); let m;
     if (!s) { set(''); if (h) open(); }
-    else if (s.startsWith('## ')) { set(''); open(); h += `<h2>${inl(s.slice(3))}</h2>${figs[s.slice(3)] || ''}`; }
+    else if (s.startsWith('## ')) { set(''); open(); h += `<h2>${inl(s.slice(3))}</h2>${full ? '' : figs[s.slice(3)] || ''}`; }
+    else if (full && s[0] === '@') { set(''); h += pick(s); }
+    else if (full && s.startsWith('? ')) { set(''); const [q, a] = s.slice(2).split(' || '); h += `<details class="think"><summary><strong>Stop and think</strong>${inl(q)}<span>Show the answer</span></summary><p>${inl(a)}</p></details>`; }
     else if (s.startsWith('! ')) { set(''); h += `<div class="tip"><strong>On the exam</strong>${inl(s.slice(2))}</div>`; }
-    else if ((m = s.match(/^- \*\*(.+?)\*\*( \([^)]+\))?(: )?(.*)$/)) && TERMIC[plain(m[1])]) { if (m[3]) item(m[1] + (m[2] || ''), inl(m[4].replace(/^(\**)([a-z])/, (x, y, z) => y + z.toUpperCase()))); else { const i = TERMIC[plain(m[1])]; set('dl'); h += `<div><span class="fi y">${ico(i)}</span><span><dd>${inl(s.slice(2))}</dd></span></div>`; } }
+    else if (!full && (m = s.match(/^- \*\*(.+?)\*\*( \([^)]+\))?(: )?(.*)$/)) && TERMIC[plain(m[1])]) { if (m[3]) item(m[1] + (m[2] || ''), inl(m[4].replace(/^(\**)([a-z])/, (x, y, z) => y + z.toUpperCase()))); else { const i = TERMIC[plain(m[1])]; set('dl'); h += `<div><span class="fi y">${ico(i)}</span><span><dd>${inl(s.slice(2))}</dd></span></div>`; } }
     else if (s.startsWith('- ')) { set('ul'); h += `<li>${inl(s.slice(2))}</li>`; }
     else if (m = s.match(/^([^|]{1,60}) \| (.+)$/)) item(m[1], inl(m[2]));
     else if (m = s.match(/^\d\. (.+)$/)) { set('ol'); h += `<li>${inl(m[1])}</li>`; }
@@ -83,6 +86,7 @@ function weakTopics() {
 }
 
 // ---------- daily plan ----------
+const mins = l => l.min ||= Math.max(5, Math.round(l.body.split(/\s+/).length / 190 + 1.5)); // reading time plus three questions
 const daysLeft = () => S.exam ? Math.round(Date.parse(S.exam + 'T00:00Z') / DAY) - today() : null;
 const bump = (k, n = 1) => { if (S.day.d !== today()) S.day = { d: today() }; S.day[k] = (S.day[k] || 0) + n; };
 const did = k => S.day.d === today() ? S.day[k] || 0 : 0;
@@ -94,8 +98,10 @@ function plan() {
   const todo = ordered.filter(l => !S.done[l.id]), P = { day: t, exam: S.exam, les: [], tasks: [] };
   if (D !== null && D < 0) { S.plan = null; return null; }
   const daysFor = D === null ? 0 : Math.max(1, S.pace ? S.pace.end - t + 1 : 1), last = D !== null && D <= 1;
-  const n = last ? 0 : D === null ? 3 : Math.ceil(todo.length / daysFor);
-  P.les = todo.slice(0, n).map(l => l.id); P.days = daysFor;
+  // Lessons differ in length, so share out the minutes, not the lesson count.
+  const goal = last ? 0 : D === null ? 24 : todo.reduce((a, l) => a + mins(l), 0) / daysFor; let sum = 0;
+  if (goal) for (const l of todo) { if (P.les.length && sum + mins(l) / 2 > goal) break; P.les.push(l.id); sum += mins(l); }
+  P.days = daysFor;
   const will = id => S.done[id] || P.les.includes(id), upto = id => ordered.slice(0, ordered.indexOf(byId[id]) + 1).every(l => will(l.id));
   const T = P.tasks, studied = todo.length <= P.les.length;
   if (D === 0) { S.plan = P; return P; }
@@ -115,7 +121,7 @@ function plan() {
 }
 function tasks() {
   const P = plan(); if (!P) return [];
-  const L = P.les.map(id => ({ t: byId[id].t, s: 'Lesson', go: 'lesson-' + id, ok: !!S.done[id] }));
+  const L = P.les.map(id => ({ t: byId[id].t, s: `Lesson, about ${mins(byId[id])} minutes`, go: 'lesson-' + id, ok: !!S.done[id] }));
   return [...L, ...P.tasks.map(x => ({
     cards: () => ({ t: `Review ${x.n} flash card${x.n > 1 ? 's' : ''}`, s: `${Math.min(x.n, did('cards'))} of ${x.n} today`, go: 'deck-due', ok: did('cards') >= x.n || !due().length }),
     qs: () => ({ t: `Answer ${x.n} practice questions`, s: `${Math.min(x.n, did('qs'))} of ${x.n} today, mostly from your weak spots`, go: 'quiz-weak', ok: did('qs') >= x.n }),
@@ -134,10 +140,10 @@ const V = {
     const left = daysLeft(), T = tasks(), n = T.filter(x => x.ok).length, nx = T.find(x => !x.ok), lv = nextLevel(), P = S.plan;
     const t = left === null ? 'Ready to study?' : left > 1 ? `${left} days to your exam` : left === 1 ? 'Your exam is tomorrow' : left === 0 ? 'Exam day. You’ve got this.' : 'Your exam date has passed';
     const sub = left === 0 ? 'No studying needed. Bring your IDs and arrive early.' : left < 0 ? 'Set a new date in Settings to get a daily plan.' : !nx ? 'Today’s plan is done. Nice work.' : `${n} of ${T.length} done today`;
-    const heavy = P && P.les.length > 5;
+    const load = P ? P.les.reduce((a, id) => a + mins(byId[id]), 0) : 0, heavy = load > 60;
     return `<header><h1>${t}</h1><p>${sub}</p>${nx ? `<button class="btn" data-a="go" data-v="${nx.go}">${n ? 'Continue' : 'Start'}: ${esc(nx.t)}</button>` : left < 0 ? '<button class="btn" data-a="go" data-v="settings">Change my exam date</button>' : ''}</header><div class="pad">
 ${S.run ? row('exam', I.practice, 'Finish your exam', 'You left one in progress', '', true) : ''}
-${T.length ? `<h2>Today’s plan</h2>${left === null ? '<p class="dim">This is a steady pace of 3 lessons a day. <a href="#settings">Set your exam date</a> to fit the plan to it.</p>' : heavy ? `<p class="dim">${P.les.length} lessons is a lot for one day. If you can, <a href="#settings">move your exam date</a>.</p>` : ''}${T.map(x => row(x.go, x.ok ? I.ok : I.todo, x.t, x.s, '', x.ok)).join('')}` : ''}
+${T.length ? `<h2>Today’s plan</h2>${left === null ? '<p class="dim">This is a steady pace of about 25 minutes of lessons a day. <a href="#settings">Set your exam date</a> to fit the plan to it.</p>' : heavy ? `<p class="dim">${P.les.length} lessons, about ${load} minutes, is a lot for one day. If you can, <a href="#settings">move your exam date</a>.</p>` : ''}${T.map(x => row(x.go, x.ok ? I.ok : I.todo, x.t, x.s, '', x.ok)).join('')}` : ''}
 <h2>Your progress</h2><p class="dim">${Object.keys(S.done).length} of ${LESSONS.length} lessons done</p>${ORDER.map(k => { const L = LESSONS.filter(l => l.d === k), x = L.filter(l => S.done[l.id]).length, p = score(k); return `<div class="dom"><div><span>${DOMS[k]}</span><span class="dim">${x}/${L.length}${p === null ? '' : ` · ${p}% right`}</span></div><div class="bar" role="img" aria-label="${x} of ${L.length} lessons"><i style="width:${x / L.length * 100}%"></i></div></div>`; }).join('')}
 ${row('weak', I.chart, 'Your weak spots', 'Scores by area, and what to work on')}
 ${row('level-' + lv[0], I.game, 'Match game', 'Next: ' + lv[2], Object.values(S.lv).reduce((a, b) => a + b, 0) + ' ★')}
@@ -157,13 +163,13 @@ ${row('settings', I.gear, 'Settings and backup', S.exam ? 'Exam: ' + new Date(S.
     quiz = { kind: 'drill', k, i: 0, good: 0, qs: q.map(x => ({ ...x, opts: shuffle([x.a, ...shuffle([...new Set(x.from)].filter(y => y !== x.a)).slice(0, 3)]), pick: null })) }; return drillHtml();
   },
   lessons() {
-    return head('Lessons', 'Basics first. Each takes about 5 minutes.') + '<div class="pad">' + ORDER.map(k => `<h2>${DOMS[k]}</h2><p class="dim">${WEIGHT[k]}% of the exam</p>` + LESSONS.filter(l => l.d === k).map(l => row('lesson-' + l.id, S.done[l.id] ? I.ok : I.lessons, l.t, `Objective ${l.o}`, '', !!S.done[l.id])).join('')).join('') + '</div>';
+    return head('Lessons', 'Basics first. Times include the three questions at the end.') + '<div class="pad">' + ORDER.map(k => `<h2>${DOMS[k]}</h2><p class="dim">${WEIGHT[k]}% of the exam</p>` + LESSONS.filter(l => l.d === k).map(l => row('lesson-' + l.id, S.done[l.id] ? I.ok : I.lessons, l.t, `Objective ${l.o} · ${mins(l)} min`, '', !!S.done[l.id])).join('')).join('') + '</div>';
   },
   lesson(id) {
     const l = byId[id]; if (!l) return V.lessons();
     quiz = { kind: 'lesson', id, qs: l.q.slice(0, 3).map((q, i) => prep(BANK.find(b => b.id === id + '.' + i))) };
     const nx = ordered[ordered.indexOf(l) + 1];
-    return head(l.t, `Objective ${l.o} · ${DOMS[l.d]}`, 'lessons') + `<div class="pad"><div class="les">${prose(l.body, FIGS[id])}</div>
+    return head(l.t, `${DOMS[l.d]} · Objective ${l.o} · about ${mins(l)} minutes`, 'lessons') + `<div class="pad"><div class="les">${prose(l.body, FIGS[id], !!TEXT[id])}</div>
 <h2>Watch</h2><p class="dim">Free videos, if you want to hear it explained. They need internet.</p>${l.v.map(v => { const y = yt(v[1]); return `<a class="row" href="${v[1]}"${y ? ` data-yt="${y}"` : ''} target="_blank" rel="noopener"><span class="ic">${I.play}</span><span><b>${esc(v[0])}</b><small>${v[2] === 'V7' ? 'Professor Messer · made for the older SY0-701 exam' : v[2] === 'V8' ? 'Professor Messer · SY0-801' : 'YouTube'}</small></span></a>`; }).join('')}
 <h2>Key terms</h2><dl>${l.terms.map(t => `<div><dt>${esc(t[0])}</dt><dd>${esc(t[1])}</dd></div>`).join('')}</dl>
 <h2>Check yourself</h2>${quiz.qs.map(qHtml).join('')}${l.q.length > 3 ? `<button class="btn alt" data-a="go" data-v="quiz-les-${id}">${l.q.length - 3} more questions on this lesson</button>` : ''}
