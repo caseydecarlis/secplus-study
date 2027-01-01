@@ -27,6 +27,13 @@ function toast(m) { const t = $('#toast'); t.textContent = m; t.className = 'on'
 
 // ---------- small text format for lessons ----------
 const inl = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
+const yt = u => (u.match(/youtube\.com\/watch\?v=([\w-]{11})/) || [])[1];
+// An installed iPhone app opens web links in a small browser sheet, so hand videos to the YouTube app directly.
+addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('[data-yt]'); if (!a || !navigator.standalone) return;
+  e.preventDefault(); if (!a.nextElementSibling || !a.nextElementSibling.classList.contains('ytw')) a.insertAdjacentHTML('afterend', `<p class="dim ytw">Didn’t open? <a href="${a.href}" target="_blank" rel="noopener">Watch it in the browser</a></p>`);
+  location.href = 'youtube://www.youtube.com/watch?v=' + a.dataset.yt;
+});
 const plain = s => s.replace(/[*`]|^\d\. /g, '').trim().toLowerCase();
 // Terms with an icon become picture rows; figures from FIGS[lesson] go right under their heading ('' is the intro).
 function prose(src, figs = {}) {
@@ -157,7 +164,7 @@ ${row('settings', I.gear, 'Settings and backup', S.exam ? 'Exam: ' + new Date(S.
     quiz = { kind: 'lesson', id, qs: l.q.slice(0, 3).map((q, i) => prep(BANK.find(b => b.id === id + '.' + i))) };
     const nx = ordered[ordered.indexOf(l) + 1];
     return head(l.t, `Objective ${l.o} · ${DOMS[l.d]}`, 'lessons') + `<div class="pad"><div class="les">${prose(l.body, FIGS[id])}</div>
-<h2>Watch</h2><p class="dim">Free videos, if you want to hear it explained. They need internet.</p>${l.v.map(v => `<a class="row" href="${v[1]}" target="_blank" rel="noopener"><span class="ic">${I.play}</span><span><b>${esc(v[0])}</b><small>${v[2] === 'V7' ? 'Professor Messer · made for the older SY0-701 exam' : v[2] === 'V8' ? 'Professor Messer · SY0-801' : 'YouTube'}</small></span></a>`).join('')}
+<h2>Watch</h2><p class="dim">Free videos, if you want to hear it explained. They need internet.</p>${l.v.map(v => { const y = yt(v[1]); return `<a class="row" href="${v[1]}"${y ? ` data-yt="${y}"` : ''} target="_blank" rel="noopener"><span class="ic">${I.play}</span><span><b>${esc(v[0])}</b><small>${v[2] === 'V7' ? 'Professor Messer · made for the older SY0-701 exam' : v[2] === 'V8' ? 'Professor Messer · SY0-801' : 'YouTube'}</small></span></a>`; }).join('')}
 <h2>Key terms</h2><dl>${l.terms.map(t => `<div><dt>${esc(t[0])}</dt><dd>${esc(t[1])}</dd></div>`).join('')}</dl>
 <h2>Check yourself</h2>${quiz.qs.map(qHtml).join('')}${l.q.length > 3 ? `<button class="btn alt" data-a="go" data-v="quiz-les-${id}">${l.q.length - 3} more questions on this lesson</button>` : ''}
 <button class="btn" data-a="done" data-v="${id}">${S.done[id] ? 'Done' : 'Mark lesson done'}${nx ? ' and go to the next' : ''}</button></div>`;
