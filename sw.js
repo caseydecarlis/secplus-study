@@ -1,0 +1,6 @@
+// Keeps the whole app on the phone. VERSION changes with every release.
+const VERSION='secplus-186b8c5291';
+const FILES=['./','index.html','css/style.css','js/d3.js','js/d2.js','js/d4.js','js/d1d5.js','js/levels.js','js/exams.js','js/game.js','js/app.js','app.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
+addEventListener('install',e=>e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>skipWaiting())));
+addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('secplus-')&&x!==VERSION).map(x=>caches.delete(x)))).then(()=>clients.claim())));
+addEventListener('fetch',e=>{if(e.request.method==='GET'&&new URL(e.request.url).origin===location.origin)e.respondWith(caches.open(VERSION).then(c=>c.match(e.request,{ignoreSearch:true})).then(r=>r||fetch(e.request)))});
