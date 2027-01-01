@@ -1,2 +1,1 @@
-// Raise this with every release.
-const APP_VERSION = '6';
+const APP_VERSION = '7';

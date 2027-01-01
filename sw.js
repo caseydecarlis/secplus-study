@@ -1,6 +1,6 @@
 // Keeps the whole app on the phone. VERSION changes with every release.
-const VERSION='secplus-0f83c659e3';
-const FILES=['./','index.html','js/version.js','js/update.js','css/style.css','js/d3.js','js/d2.js','js/d4.js','js/d1d5.js','js/about.js','js/levels.js','js/drill.js','js/exams.js','js/game.js','js/app.js','app.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
+const VERSION='secplus-bffbc3ea6f';
+const FILES=['./','index.html','js/version.js','js/update.js','css/style.css','js/d3.js','js/d2.js','js/d4.js','js/d1d5.js','js/more.js','js/about.js','js/levels.js','js/drill.js','js/exams.js','js/game.js','js/app.js','app.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 addEventListener('install',e=>e.waitUntil(caches.open(VERSION).then(c=>Promise.all(FILES.map(async f=>{const r=await fetch(f+'?v='+VERSION,{cache:'reload'});if(!r.ok)throw Error(f);await c.put(f,r)}))).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('secplus-')&&x!==VERSION).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{if(e.request.method==='GET'&&new URL(e.request.url).origin===location.origin)e.respondWith(caches.open(VERSION).then(c=>c.match(e.request,{ignoreSearch:true})).then(r=>r||fetch(e.request)))});
